@@ -1,0 +1,247 @@
+# Country slugs on football-logos.cc
+
+Format: `slug` — Name. Country page: https://football-logos.cc/{slug}/
+
+- `afghanistan` — Afghanistan
+- `albania` — Albania
+- `algeria` — Algeria
+- `american-samoa` — American Samoa
+- `andorra` — Andorra
+- `angola` — Angola
+- `anguilla` — Anguilla
+- `antigua-and-barbuda` — Antigua and Barbuda
+- `argentina` — Argentina
+- `armenia` — Armenia
+- `aruba` — Aruba
+- `australia` — Australia
+- `austria` — Austria
+- `azerbaijan` — Azerbaijan
+- `bahamas` — Bahamas
+- `bahrain` — Bahrain
+- `bangladesh` — Bangladesh
+- `barbados` — Barbados
+- `belarus` — Belarus
+- `belgium` — Belgium
+- `belize` — Belize
+- `benin` — Benin
+- `bermuda` — Bermuda
+- `bhutan` — Bhutan
+- `bolivia` — Bolivia
+- `bonaire` — Bonaire
+- `bosnia-and-herzegovina` — Bosnia and Herzegovina
+- `botswana` — Botswana
+- `brazil` — Brazil
+- `british-virgin-islands` — British Virgin Islands
+- `brunei` — Brunei
+- `bulgaria` — Bulgaria
+- `burkina-faso` — Burkina Faso
+- `burundi` — Burundi
+- `cabo-verde` — Cabo Verde
+- `cambodia` — Cambodia
+- `cameroon` — Cameroon
+- `canada` — Canada
+- `catalonia` — Catalonia
+- `cayman-islands` — Cayman Islands
+- `central-african-republic` — Central African Republic
+- `chad` — Chad
+- `chile` — Chile
+- `china` — China
+- `china` — 中国球队
+- `colombia` — Colombia
+- `comoros` — Comoros
+- `congo-dr` — Congo DR
+- `congo` — Congo
+- `cook-islands` — Cook Islands
+- `costa-rica` — Costa Rica
+- `cote-d-ivoire` — Côte d'Ivoire
+- `croatia` — Croatia
+- `cuba` — Cuba
+- `curacao` — Curacao
+- `cyprus` — Cyprus
+- `czech-republic` — Czech Republic
+- `denmark` — Denmark
+- `djibouti` — Djibouti
+- `dominican-republic` — Dominican Republic
+- `dominica` — Dominica
+- `ecuador` — Ecuador
+- `egypt` — Egypt
+- `el-salvador` — El Salvador
+- `england` — England
+- `equatorial-guinea` — Equatorial Guinea
+- `eritrea` — Eritrea
+- `estonia` — Estonia
+- `eswatini` — Eswatini
+- `ethiopia` — Ethiopia
+- `faroe-islands` — Faroe Islands
+- `fiji` — Fiji
+- `finland` — Finland
+- `france` — France
+- `french-guiana` — French Guiana
+- `gabon` — Gabon
+- `gambia` — Gambia
+- `georgia` — Georgia
+- `germany` — Deutsche Vereine
+- `germany` — Germany
+- `ghana` — Ghana
+- `gibraltar` — Gibraltar
+- `greece` — Greece
+- `greece` — Ελληνικές ομάδες
+- `greenland` — Greenland
+- `grenada` — Grenada
+- `guadeloupe` — Guadeloupe
+- `guam` — Guam
+- `guatemala` — Guatemala
+- `guinea-bissau` — Guinea-Bissau
+- `guinea` — Guinea
+- `guyana` — Guyana
+- `haiti` — Haiti
+- `honduras` — Honduras
+- `hong-kong` — Hong Kong
+- `hungary` — Hungary
+- `iceland` — Iceland
+- `india` — India
+- `indonesia` — Indonesia
+- `indonesia` — Klub Indonesia
+- `iran` — Iran
+- `iran` — باشگاه‌های ایران
+- `iraq` — Iraq
+- `israel` — Israel
+- `italy` — Italy
+- `italy` — Squadre italiane
+- `jamaica` — Jamaica
+- `japan` — Japan
+- `jordan` — Jordan
+- `kazakhstan` — Kazakhstan
+- `kenya` — Kenya
+- `kiribati` — Kiribati
+- `kosovo` — Kosovo
+- `kurdistan` — Kurdistan
+- `kuwait` — Kuwait
+- `kyrgyzstan` — Kyrgyzstan
+- `laos` — Laos
+- `latvia` — Latvia
+- `lebanon` — Lebanon
+- `lesotho` — Lesotho
+- `liberia` — Liberia
+- `libya` — Libya
+- `liechtenstein` — Liechtenstein
+- `lithuania` — Lithuania
+- `luxembourg` — Luxembourg
+- `macau` — Macau
+- `madagascar` — Madagascar
+- `malawi` — Malawi
+- `malaysia` — Malaysia
+- `maldives` — Maldives
+- `mali` — Mali
+- `malta` — Malta
+- `martinique` — Martinique
+- `mauritania` — Mauritania
+- `mauritius` — Mauritius
+- `mexico` — Mexico
+- `moldova` — Moldova
+- `mongolia` — Mongolia
+- `montenegro` — Montenegro
+- `montserrat` — Montserrat
+- `morocco` — Morocco
+- `mozambique` — Mozambique
+- `myanmar` — Myanmar
+- `namibia` — Namibia
+- `nauru` — Nauru
+- `nepal` — Nepal
+- `netherlands` — Nederlandse clubs
+- `netherlands` — Netherlands
+- `new-caledonia` — New Caledonia
+- `new-zealand` — New Zealand
+- `nicaragua` — Nicaragua
+- `nigeria` — Nigeria
+- `niger` — Niger
+- `north-korea` — North Korea
+- `north-macedonia` — North Macedonia
+- `northern-ireland` — Northern Ireland
+- `northern-mariana-islands` — Northern Mariana Islands
+- `norway` — Norway
+- `oman` — Oman
+- `pakistan` — Pakistan
+- `palau` — Palau
+- `palestine` — Palestine
+- `panama` — Panama
+- `papua-new-guinea` — Papua New Guinea
+- `paraguay` — Paraguay
+- `peru` — Peru
+- `philippines` — Philippines
+- `poland` — Poland
+- `poland` — Polskie kluby
+- `portugal` — Portugal
+- `puerto-rico` — Puerto Rico
+- `qatar` — Qatar
+- `republic-of-ireland` — Republic of Ireland
+- `reunion` — Réunion
+- `romania` — Romania
+- `russia` — Russia
+- `russia` — Клубы России
+- `rwanda` — Rwanda
+- `saint-lucia` — Saint Lucia
+- `saint-martin` — Saint Martin
+- `saint-vincent-and-the-grenadines` — Saint Vincent and the Grenadines
+- `samoa` — Samoa
+- `san-marino` — San Marino
+- `sao-tome-and-principe` — Sao Tome and Principe
+- `saudi-arabia` — Saudi Arabia
+- `scotland` — Scotland
+- `senegal` — Senegal
+- `serbia` — Serbia
+- `seychelles` — Seychelles
+- `sierra-leone` — Sierra Leone
+- `singapore` — Singapore
+- `sint-maarten` — Sint Maarten
+- `slovakia` — Slovakia
+- `slovenia` — Slovenia
+- `solomon-islands` — Solomon Islands
+- `somalia` — Somalia
+- `south-africa` — South Africa
+- `south-korea` — South Korea
+- `south-korea` — 한국 클럽
+- `south-sudan` — South Sudan
+- `spain` — Spain
+- `sri-lanka` — Sri Lanka
+- `st-kitts-and-nevis` — St Kitts and Nevis
+- `sudan` — Sudan
+- `suriname` — Suriname
+- `sweden` — Sweden
+- `switzerland` — Switzerland
+- `syria` — Syria
+- `tahiti` — Tahiti
+- `taiwan` — Taiwan
+- `tajikistan` — Tajikistan
+- `tanzania` — Tanzania
+- `tanzania` — Timu za Tanzania
+- `thailand` — Thailand
+- `thailand` — สโมสรไทย
+- `timor-leste` — Timor-Leste
+- `togo` — Togo
+- `tonga` — Tonga
+- `trinidad-and-tobago` — Trinidad and Tobago
+- `tunisia` — Tunisia
+- `turkey` — Turkey
+- `turkey` — Türk takımları
+- `turkmenistan` — Turkmenistan
+- `turks-and-caicos-islands` — Turks and Caicos Islands
+- `tuvalu` — Tuvalu
+- `uae` — United Arab Emirates
+- `uganda` — Uganda
+- `ukraine` — Ukraine
+- `ukraine` — Клуби України
+- `uruguay` — Uruguay
+- `us-virgin-islands` — U.S. Virgin Islands
+- `usa` — USA
+- `uzbekistan` — Uzbekistan
+- `vanuatu` — Vanuatu
+- `vatican-city` — Vatican City
+- `venezuela` — Venezuela
+- `vietnam` — Vietnam
+- `wales` — Wales
+- `yemen` — Yemen
+- `yugoslavia` — Yugoslavia
+- `zambia` — Zambia
+- `zanzibar` — Zanzibar
+- `zimbabwe` — Zimbabwe
