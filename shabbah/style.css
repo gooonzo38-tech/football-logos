@@ -195,3 +195,5 @@ body:not([data-view=start],[data-view=hub]) #qr{display:none}body[data-view=hub]
 @media(max-width:900px){#qr{inset-inline:12px;bottom:12px;width:auto;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}#qr svg{width:96px}#qr p{margin:0}body[data-view=hub] #qr{display:none}body[data-view=start] #ui{padding-bottom:150px}}
 #qr[hidden]{display:none}
 .home h1,#curtain b{font-family:"thmanyah serif",Rakkas,serif}
+/* مكان لشارة الاستضافة أسفل الشاشة في النسخة المستقلة */
+body.solo .phone,body.solo .host{padding-bottom:76px}

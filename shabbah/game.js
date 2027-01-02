@@ -516,6 +516,7 @@ $('#quit').onclick = e => { const b = e.target; if (b.dataset.sure) { delete b.d
 window.claude?.use?.('sample').then(s => { sample = s; }).catch(() => {});
 window.claude?.hot?.snapshot?.(() => (Host.on ? { host: 1 } : Buzzer.on ? { phone: 1 } : S && !S.over ? { S } : {}));
 const boot = d => {
+  document.body.classList.toggle('solo', Net.solo);
   const j = Net.solo && Net.hash.get('join'), h = Net.solo && Net.hash.get('host');
   if (j) { Net.join(j); return phone(); }
   if (h) { const [c, k] = h.split('.'); Net.join(c, k); return host(); }
