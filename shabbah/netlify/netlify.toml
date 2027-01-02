@@ -1,0 +1,4 @@
+# مجلد الرفع: ملفات اللعبة داخل site/ وبجنبها netlify/edge-functions وpackage.json
+[build]
+  publish = "site"
+  edge_functions = "netlify/edge-functions"

@@ -23,7 +23,7 @@ const GAMES = {
 
 let S = null, run = 0, timer = 0, end = 0, ticking = false, paused = null, X = {}, keys = null, sample = null;
 const names = store.get('names', ['أهل السمر', 'أهل الغضا']);
-addEventListener('keydown', e => { if (keys && !e.repeat && !/INPUT/.test(e.target.tagName)) keys(e); });
+addEventListener('keydown', e => { if (keys && !theirs() && !e.repeat && !/INPUT/.test(e.target.tagName)) keys(e); });
 
 /* ---------- المقدم: نرسل له الأجوبة والأزرار، وننفذ أوامره ---------- */
 const sid = Math.random().toString(36).slice(2), hosted = () => document.body.classList.contains('hosted'), away = () => Host.on || Buzzer.on;
@@ -37,23 +37,36 @@ function tell(o) { Object.assign(X, o); push(); }
 const turnOf = () => !S || S.over ? null : $('header .tag.t0', ui) ? 0 : $('header .tag.t1', ui) ? 1 : $('header .tag.both', ui) ? null : S.turn;
 // التصنيف والسؤال لجوالات المتسابقين: فقط المكتوب على الشاشة الكبيرة، بدون أي جواب
 // والأزرار اللي يقدر الفريق يضغطها من جواله (غير الخيارات). الحكم والتحكم يبقى للمقدم.
-const TEAM = '#halt,[data-v=say],[data-v=opt]';
+// بدون جهاز مقدم كل فريق يتحكم بدوره من جواله: يختار اللعبة والفئة والرهان ويطلب الهنت.
+const TEAM = '#halt,[data-v=say],[data-v=opt]', FREE = '.flag,#dbl,#may,.grid button,.bets button,#hint,#faz';
+// مدير على نفس جهاز العرض: يشوف الأجوبة ويحكم، واللاعبين يشوفون كل شي من جوالاتهم
+const self = () => document.body.classList.contains('self'), free = () => !hosted() || self();
+const ctl = () => free() ? TEAM + ',' + FREE : TEAM;
+// «ألعب من هذا الجهاز»: صاحب الشاشة هو الفريق الأحمر، وصاحبه يلعب الفيروزي من جواله. جهازين يكفون.
+let role = 'screen', here = false;
+const theirs = () => here && document.body.classList.contains('ph1') && turnOf() === 1;
+ui.addEventListener('click', e => { if (e.isTrusted && theirs() && e.target.closest('.opt,' + TEAM + ',' + FREE)) { e.stopPropagation(); e.preventDefault(); } }, true);
 function seen() {
-  if (!S || !/^play/.test(document.body.dataset.view)) return null;
+  const v = document.body.dataset.view;
+  if (!S) return null;
+  if (v === 'award' || v === 'over') return { c: clip($('.result h2, .end h1', ui)?.innerText, 90), q: clip($$('.result p, .end p', ui).map(p => p.textContent).join('، '), 200), o: [], a: [], r: 1 };
+  if (!/^(play|hub)/.test(v)) return null;
+  if (v === 'hub') return !free() ? null : { c: clip($('.turn h2', ui)?.textContent, 90), o: [], a: pads() };
   const c = $('.card .cat', ui), q = $('.card .q', ui);
   return {
     c: clip(c?.dataset.c || c?.textContent || $('.card h2', ui)?.textContent, 60), q: clip(q?.textContent, 200),
     o: $$('.card .opt', ui).map(b => [rid(b), clip($('span', b).textContent, 80), b.matches('.yes') ? 2 : b.matches('.no') ? 3 : b.disabled ? 1 : 0]),
-    a: $$(TEAM, ui).filter(b => !b.disabled).map(b => [rid(b), clip(b.firstChild.textContent, 60), clip($('small', b)?.textContent, 60), b.id === 'halt' ? 1 : 0]),
+    a: pads(),
     p: $('.card .pic img', ui)?.getAttribute('src').match(/(\w+)\.jpg/)?.[1], m: $('.card .tiles', ui) ? $$('.card .tiles i', ui).map(i => +(i.className === 'off')).join('') : undefined
   };
 }
+const pads = () => $$(ctl(), ui).filter(b => !b.disabled).map(b => [rid(b), clip(b.matches('.flag') ? $('strong', b).textContent : b.getAttribute('aria-label') || b.firstChild.textContent, 60), clip($('small', b)?.textContent, 60), b.id === 'halt' ? 1 : 0]);
 function showTurn() {
   const t = /^(play|hub)/.test(document.body.dataset.view) ? turnOf() : null;
   document.body.dataset.turn = t ?? '';
   if (bz.turn !== t || JSON.stringify(bz.see ?? null) !== JSON.stringify(seen())) sendBuzz({ turn: t });
 }
-function push() { if (!due) due = setTimeout(() => { due = 0; if (!away()) showTurn(); if (!away() && heard) Link.send('stage', state()); }, 50); }
+function push() { if (!due) due = setTimeout(() => { due = 0; if (!away()) { showTurn(); desk(); } if (!away() && heard) Link.send('stage', state()); }, 50); }
 function state() {
   const label = b => b.matches('.flag') ? $('strong', b).textContent : b.matches('.opt') ? $('span', b).textContent : b.getAttribute('aria-label') || [...b.childNodes].map(c => c.textContent.trim()).filter(Boolean).join('، ');
   const who = turnOf();
@@ -67,21 +80,40 @@ function state() {
   };
 }
 Link.on('host', m => {
-  if (away() || (m.sid && m.sid !== sid)) return;
+  if (away() || self() || (m.sid && m.sid !== sid)) return;
   heard = Date.now();
   if (m.do === 'bye') { document.body.classList.remove('hosted'); badge(); return; }
   if (!hosted()) { document.body.classList.add('hosted'); badge(); }
   for (const [k, v] of Object.entries(m.vals || {})) { const i = byId(+k); if (i && !i.disabled && i.value !== v) { i.value = String(v).slice(0, 60); i.dispatchEvent(new Event('input')); } }
   if (m.do === 'click') { const b = byId(m.r); if (b && !b.disabled && !b.closest('[hidden]')) b.click(); }
+  steer(m);
+  if (m.do === 'quit' && S) home();
+  push();
+});
+function steer(m) {
   if (m.do === 'pause' && ticking) { paused = paused == null ? end - Date.now() : null; Sound.beat(paused == null); }
   if (m.do === 'more' && ticking) paused == null ? end += 10000 : paused += 10000;
   if (m.do === 'out' && ticking) { paused = null; end = Date.now(); }
   if (m.do === 'score' && S && (m.t === 0 || m.t === 1)) { S.score[m.t] = Math.max(0, S.score[m.t] + Math.sign(m.d)); const b = $(`.team.t${m.t} b`, ui); if (b) b.textContent = S.score[m.t]; if (!S.over) heat(); }
-  if (m.do === 'quit' && S) home();
-  push();
-});
+}
+// لوحة المدير تحت الشاشة: الجواب والهنت والتحكم بالوقت والحطب
+let deskSig = '';
+function desk() {
+  // النقاط تبقى ظاهرة وقت السؤال بعد، مو بس بين الجولات
+  const pt = $('#pts'); pt.hidden = !S || S.over || self() || !/^play/.test(document.body.dataset.view);
+  if (!pt.hidden) { const h = [0, 1].map(t => `<b class="t${t}" aria-label="نقاط ${esc(S.names[t])}">${S.score[t]}</b>`).join(''); if (pt.innerHTML !== h) pt.innerHTML = h; }
+  const d = $('#desk'), on = self() && S && !S.over;
+  if (!on) { d.hidden = true; deskSig = ''; return; }
+  const info = [['الجواب', X.a], ['ممنوع', X.bad?.join('، ')], ['الهنت', X.hint], ['', X.cue]].filter(r => r[1] != null && r[1] !== '');
+  const html = `<div class="dinfo">${info.map(([k, v]) => `<p>${k ? `<b>${k}</b>` : ''}<span>${esc(v)}</span></p>`).join('') || '<p><span>أنت المدير. الفريق يختار من جواله، أو اختر عنه.</span></p>'}</div>
+    <div class="dact">${ticking ? `<button class="aid" data-do="pause">${paused == null ? 'وقّف الوقت' : 'كمّل الوقت'}</button><button class="aid" data-do="more">+10 ثواني</button>` : ''}${[1, 0].map(t => `<span class="dsc t${t}"><button data-do="score" data-t="${t}" data-d="-1" aria-label="أنقص حطبة من ${esc(S.names[t])}">−</button><b>${S.score[t]}</b><button data-do="score" data-t="${t}" data-d="1" aria-label="زد حطبة لـ${esc(S.names[t])}">+</button></span>`).join('')}</div>`;
+  if (html !== deskSig) { deskSig = html; d.innerHTML = html; }
+  d.hidden = false; ui.style.setProperty('--desk', d.offsetHeight + 'px');
+}
+$('#desk').onclick = e => { const b = e.target.closest('button'); if (b) { steer({ do: b.dataset.do, t: +b.dataset.t, d: +b.dataset.d }); push(); } };
 function badge() {
-  const b = $('#live'), lost = hosted() && Date.now() - heard > 15000;
+  const b = $('#live'); if (self()) { b.hidden = true; return; }
+  const lost = hosted() && Date.now() - heard > 15000;
   b.hidden = !hosted(); b.textContent = lost ? 'انقطع المقدم. اضغط وكمّلوا بدونه' : 'المقدم متصل'; b.disabled = !lost;
 }
 $('#live').onclick = () => { document.body.classList.remove('hosted'); badge(); };
@@ -101,16 +133,16 @@ function seePhones() {
 }
 Link.on('hi', m => { if (!away() && (m.t === 0 || m.t === 1) && phones.size < 60) { phones.set(clip(m.by, 20), { t: m.t, name: clip(m.name, 14) || 'متسابق', at: Date.now() }); seePhones(); } });
 const digits = s => String(s).replace(/[٠-٩]/g, c => c.charCodeAt(0) - 1632).replace(/\D/g, '').slice(0, 6);
-function sendBuzz(o) { if (o) bz = { ...bz, ...o }; if (!away()) bz.see = seen(); if (!away() && (S || Net.solo)) Link.send('buzz', { ...bz, names: S?.names || names }); }
+function sendBuzz(o) { if (o) bz = { ...bz, ...o }; if (!away()) bz.see = seen(); if (!away() && (S || Net.solo)) Link.send('buzz', { ...bz, names: S?.names || names, sc: S?.score, me: here ? 0 : undefined }); }
 // ضغطة من جوال متسابق: لازم يكون الدور على فريقه، وفي سباق الزر صاحب الضغطة الأولى بس
 function tap(m) {
   if (phones.get(clip(m.by, 20))?.t !== m.t || turnOf() !== m.t || (bz.win?.by && bz.win.by !== m.by)) return;
-  const b = byId(m.r); if (b && !b.disabled && b.matches('.opt,' + TEAM)) b.click();
+  const b = byId(m.r); if (b && !b.disabled && b.matches('.opt,' + ctl())) b.click();
 }
 Link.on('press', m => {
   if (!away() && m.r) return tap(m);
   if (!away() && bz.ask && m.k === bz.ask.k && (m.t === 0 || m.t === 1) && (m.num != null || m.hint)) return onNum?.(m);
-  if (!away() && bz.open && m.k === bz.k && (m.t === 0 || m.t === 1)) onPress?.({ t: m.t, name: clip(m.name, 14), by: clip(m.by, 20) }); });
+  if (!away() && bz.open && m.k === bz.k && (m.t === 0 || m.t === 1)) onPress?.({ t: m.t, name: clip(m.name, 14), by: clip(m.by, 20), ms: +m.ms || undefined }); });
 new MutationObserver(l => { if (l.some(m => !m.target.closest?.('#time') && !m.target.parentElement?.closest('#time'))) push(); }).observe(ui, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'hidden', 'aria-pressed'] });
 for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => { if (!away()) { Sound.start(); setTimeout(push, 200); } });
 
@@ -259,10 +291,17 @@ const PLAY = {
       tell({ q: q[2], a: q[3], hint: q[7], cue: 'اقرأ السؤال. اللي يضغط أول يجاوب، أو اضغط عنه إذا رفع يده.' });
       sendBuzz({ k: sid + ++nid, open: true, win: null });
       const hit = await new Promise(r => {
-        onPress = r;
-        $$('.bz').forEach(b => b.onpointerdown = b.onclick = () => r({ t: +b.dataset.t }));
-        keys = e => { if (e.code === 'KeyA') r({ t: 0 }); if (e.code === 'KeyL') r({ t: 1 }); };
-        countdown(30, () => r({ t: null }));
+        // جهاز على الطريق الاحتياطي يوصله السؤال متأخر ثانية أو ثنتين، فنقارن سرعة كل واحد من لحظة ما شاف السؤال
+        const t0 = Date.now(), hits = [], best = () => r(hits.sort((a, b) => a.ms - b.ms)[0]);
+        const hitBy = h => {
+          if (!Net.slow) return r(h);
+          hits.push({ ...h, ms: Math.max(150, h.ms || Date.now() - t0) });
+          if (hits.length === 1) { const c = $('.cat'); if (c) { c.dataset.c = c.textContent; c.textContent = 'نشوف مين أسرع…'; } setTimeout(best, 2600); } else if (hits.some(x => x.t !== hits[0].t)) best();
+        };
+        onPress = hitBy;
+        $$('.bz').forEach(b => b.onpointerdown = b.onclick = () => { if (!(here && b.dataset.t === '1' && document.body.classList.contains('ph1'))) hitBy({ t: +b.dataset.t }); });
+        keys = e => { if (e.code === 'KeyA') hitBy({ t: 0 }); if (e.code === 'KeyL' && !here) hitBy({ t: 1 }); };
+        countdown(30, () => hits.length ? best() : r({ t: null }));
       });
       let t = hit.t; onPress = null;
       sendBuzz({ open: false, win: t === null ? null : hit });
@@ -271,7 +310,8 @@ const PLAY = {
       if (t !== null) for (let go = 0; go < 2; go++) {
         $$('.bz').forEach(b => { b.disabled = true; b.classList.toggle('on', +b.dataset.t === t); });
         Sound.play('buzz' + t); $('header .tag').outerHTML = tag(t);
-        if (!go && hit.name) { const c = $('.cat'); c.dataset.c = c.textContent; c.textContent = `${hit.name} ضغط أول!`; tell({ cue: `${hit.name} ضغط أول. اسمع جوابه واضغط الخيار.` }); }
+        const c = $('.cat'); if (c.dataset.c) c.textContent = c.dataset.c;
+        if (!go && hit.name) { c.dataset.c = c.textContent; c.textContent = `${hit.name} ضغط أول!`; tell({ cue: `${hit.name} ضغط أول. اسمع جوابه واضغط الخيار.` }); }
         if (go) sendBuzz({ win: { t } });
         const a = await choose($('#box'), q[3], q.slice(4, 7), { sec: 20, help: false, dead, h });
         if (a === q[3]) { pts[t] += cut(2, h); Sound.play('good'); break; }
@@ -406,7 +446,7 @@ const board = () => `<div class="score" dir="ltr">${[0, 1].map(t => `<div class=
 
 async function hub() {
   const t = S.turn, a = S.aid[t], wind = S.wind === S.n;
-  const ids = Object.keys(GAMES).filter(k => k !== 'ai' || sample);
+  const ids = Object.keys(GAMES).filter(k => (k !== 'ai' || sample) && !(k === 'taboo' && (here || (self() && phones.size < 3))));
   show(`${board()}<div class="turn"><h2>${esc(S.names[t])}، وش تختارون؟</h2><p>${wind ? 'هبّت هوا! هذي الجولة حطبها دبل للفريقين.' : S.water[t] ? 'انكب على حطبكم موية: كسبكم هالجولة بالنص.' : `الجولة ${S.n + 1} من ${S.total}، وبعدها الجمرة الأخيرة`}</p></div>
     <div class="flags">${ids.map(k => `<button class="flag" data-g="${k}" ${S.last[t] === k ? 'disabled' : ''}><img src="art/${GAMES[k].pic}.jpg" alt=""><strong>${GAMES[k].name}</strong><span>${S.last[t] === k ? 'لعبتوها قبل شوي، غيّروا.' : GAMES[k].hint}</span></button>`).join('')}</div>
     <div class="aids">${a.dbl ? '<button class="aid" id="dbl" aria-pressed="false">دبّل الحطب هالجولة</button>' : ''}${a.may ? `<button class="aid" id="may">كب موية على ${esc(S.names[1 - t])}</button>` : ''}</div>`, 'hub');
@@ -505,20 +545,26 @@ function finish() {
 
 function begin(total) {
   S = { names: [...names], score: [0, 0], turn: Math.random() < .5 ? 0 : 1, n: 0, total, aid: [0, 1].map(() => ({ dbl: 1, faz: 1, may: 1 })), water: [false, false], best: [{}, {}], last: [null, null], wind: 2 + Math.floor(Math.random() * (total - 3)) };
-  Sound.start(); sendBuzz({ open: false, win: null, ask: null }); match();
+  if (role === 'host') document.body.classList.add('hosted', 'self'); else if (here) document.body.classList.remove('hosted');
+  badge(); Sound.start(); sendBuzz({ open: false, win: null, ask: null }); match();
 }
 
+function setRole(r) { role = ['me', 'host'].includes(r) ? r : 'screen'; here = role === 'me'; document.body.dataset.role = role; document.body.classList.toggle('here', here); }
 function home() {
   if (S) sendBuzz({ open: false, win: null, ask: null });
   run++; S = null; stop(); $('#quit').hidden = true; Fire.set(0, .55);
+  document.body.classList.contains('self') && document.body.classList.remove('hosted', 'self');
+  setRole(store.get('role', matchMedia('(max-width:620px)').matches ? 'me' : 'screen')); badge();
   show(`<section class="home"><h1>شبّة</h1><p class="lead">فريقين ونار وحدة. كل جواب صح حطبة، والنار تميل للأقوى.</p>
     <form id="go"><div class="vs" dir="ltr">${[0, 1].map(t => `<label class="t${t}" dir="rtl">${t ? 'الفريق الفيروزي' : 'الفريق الأحمر'}<input id="n${t}" maxlength="16" autocomplete="off" value="${esc(names[t])}"><small class="in" id="in${t}"></small></label>`).join('')}</div>
     <div class="len" role="radiogroup" aria-label="طول اللعبة">${[[6, 'سريعة', '20 دقيقة تقريبًا'], [10, 'جلسة كاملة', '30 دقيقة تقريبًا']].map(([v, n, d]) => `<label><input type="radio" name="len" id="len${v}" value="${v}" ${store.get('len', 6) === v ? 'checked' : ''}><span><b>${n}</b> ${d}</span></label>`).join('')}</div>
+    <p class="lead rl">وش دور هذا الجهاز؟</p><div class="len r3" role="radiogroup" aria-label="وش دور هذا الجهاز؟">${[['me', 'ألعب منه', 'أنت وصاحبك، بدون مدير'], ['host', 'مدير', 'تشوف الأجوبة وتحكم، وهم من جوالاتهم'], ['screen', 'شاشة عرض', 'الكل يشوفها']].map(([v, n, d]) => `<label><input type="radio" name="role" value="${v}" ${role === v ? 'checked' : ''}><span><b>${n}</b> ${d}</span></label>`).join('')}</div>
     <button class="big">ولّعوا الشبّة</button></form>
     <div class="roles"><button class="aid role" id="behost">جهاز المقدم</button><button class="aid role" id="bephone">جوال متسابق</button></div></section>`, 'start');
   seePhones();
   if (Net.solo) { Net.onChange(() => { if (!hostcard || Net.hosted) card(); }); Net.stage().catch(() => {}); card(); }
   $('#behost').onclick = host; $('#bephone').onclick = phone; renew();
+  $$('input[name=role]').forEach(i => i.onchange = () => { store.set('role', i.value); setRole(i.value); sendBuzz(); });
   $('#go').onsubmit = e => {
     e.preventDefault();
     [0, 1].forEach(t => names[t] = $('#n' + t).value.trim() || ['أهل السمر', 'أهل الغضا'][t]);
@@ -527,7 +573,7 @@ function home() {
   };
 }
 
-function off() { run++; S = null; stop(); $('#quit').hidden = true; document.body.classList.remove('hosted'); badge(); }
+function off() { run++; S = null; stop(); $('#quit').hidden = true; document.body.classList.remove('hosted', 'self'); $('#desk').hidden = true; badge(); }
 /* النسخة المستقلة: باركود الدخول على شاشة العرض */
 const spaced = c => c.slice(0, 3) + ' ' + c.slice(3);
 function card() {
@@ -536,9 +582,17 @@ function card() {
   // الرقم يبقى ظاهر وقت اللعب، عشان اللي يتأخر يقدر يدخل
   r.hidden = !Net.up; r.textContent = `رقم الجلسة ${Net.code}`;
   q.hidden = false;
-  q.innerHTML = Net.up ? `<p>رقم الجلسة<b dir="ltr">${spaced(Net.code)}</b></p><p class="how">من جوالك افتح<bdi dir="ltr">${esc(Net.site)}</bdi>واكتب الرقم</p><div>${Net.qr(Net.joinUrl())}</div><p class="how">أو امسح الباركود</p>`
+  q.innerHTML = Net.up ? `<p>رقم الجلسة<b dir="ltr">${spaced(Net.code)}</b></p><p class="how">من جوالك افتح<bdi dir="ltr">${esc(Net.site)}</bdi>واكتب الرقم</p><button class="aid" id="qrs">أرسل رابط الدخول</button><div>${Net.qr(Net.joinUrl())}</div><p class="how">أو امسح الباركود</p>`
     : '<p>نجهّز رقم الجلسة…</p><p class="how">إذا طوّل، تأكد من الإنترنت.</p>';
+  const s = $('#qrs');
+  if (s) s.onclick = () => {
+    const url = Net.joinUrl(), copy = () => navigator.clipboard.writeText(url).then(() => s.textContent = 'انتسخ الرابط', () => prompt('انسخ الرابط', url));
+    navigator.share ? navigator.share({ title: 'شبّة', text: `ادخل معي شبّة. رقم الجلسة ${Net.code}`, url }).catch(e => e.name === 'AbortError' || copy()) : copy();
+  };
 }
+// الشاشة ما تنطفي وقت اللعب، لأن الجوال المقفل يقطع الاتصال
+const awake = () => { if (!document.hidden && (S || away())) navigator.wakeLock?.request('screen').catch(() => {}); };
+addEventListener('click', awake); document.addEventListener('visibilitychange', awake);
 let hostcard = false;
 function hostCard() {
   const u = Net.newHost(), q = $('#qr'); hostcard = true;

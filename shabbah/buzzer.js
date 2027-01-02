@@ -16,7 +16,12 @@ const Buzzer = (() => {
     history.replaceState(null, '', '#join=' + Net.code);
     if (!Fresh.reload(v)) try { sessionStorage.removeItem('shabbah.again'); } catch { /* بدون تخزين */ }
   }
-  Link.on('buzz', m => { if (!on) return; if (!m.ask) renew(m.v); const { id, ...rest } = m, s = JSON.stringify(me ? { ...rest, see: m.see && { ...m.see, m: 0 } } : m.names); st = m; at = Date.now(); if (s !== sig) { sig = s; draw(); } else if (me) picture(m.see); });
+  let shown = { k: '', at: 0 };
+  Link.on('buzz', m => { if (!on) return; if (!m.ask) renew(m.v);
+    if (m.open && m.k !== shown.k) shown = { k: m.k, at: Date.now() };
+    // صاحب الشاشة يلعب من جهازه بفريقه، فأنا الفريق الثاني
+    if (me && m.me === me.t) { me.t = 1 - m.me; save(); setTimeout(hi, 0); }
+    const { id, ...rest } = m, s = JSON.stringify(me ? { ...rest, see: m.see && { ...m.see, m: 0 } } : m.names); st = m; at = Date.now(); if (s !== sig) { sig = s; draw(); } else if (me) picture(m.see); });
   setInterval(() => { if (on && st && Date.now() - at > 12000) { st = null; sig = ''; if (me) draw(); } }, 2000);
 
   const picture = Pic();
@@ -25,7 +30,7 @@ const Buzzer = (() => {
     if (!me) {
       const old = ui.querySelector('#who')?.value ?? load()?.name ?? '';
       ui.className = 'phone';
-      ui.innerHTML = `<section class="card join"><h2>جوال المتسابق</h2>${Net.solo && !Net.up ? `<label>رقم الجلسة (مكتوب على الشاشة الكبيرة)<input id="code" class="codein" inputmode="numeric" maxlength="7" autocomplete="off" dir="ltr" placeholder="000 000" value="${esc(ui.querySelector('#code')?.value || Net.code)}"></label>` : ''}<label>اسمك<input id="who" maxlength="14" autocomplete="off" value="${esc(old)}" placeholder="مثلًا: فهد"></label><p class="ask">اختر فريقك</p><div class="two">${[1, 0].map(t => `<button class="big pick t${t}" data-t="${t}">${esc(names[t])}</button>`).join('')}</div>${Net.solo ? '<div class="roles"><button class="aid" data-host>أنا المقدم</button><button class="aid" data-back>هذي الشاشة الكبيرة</button></div>' : '<button class="aid" data-back>رجوع للعبة</button>'}</section>`;
+      ui.innerHTML = `<section class="card join"><h2>جوال المتسابق</h2>${Net.solo && !Net.up ? `<label>رقم الجلسة (مكتوب على الشاشة الكبيرة)<input id="code" class="codein" inputmode="numeric" maxlength="7" autocomplete="off" dir="ltr" placeholder="000 000" value="${esc(ui.querySelector('#code')?.value || Net.code)}"></label>` : ''}<label>اسمك<input id="who" maxlength="14" autocomplete="off" value="${esc(old)}" placeholder="مثلًا: فهد"></label><p class="ask">اختر فريقك</p><div class="two">${[1, 0].map(t => `<button class="big pick t${t}" data-t="${t}">${esc(names[t])}</button>`).join('')}</div>${Net.solo ? '<p class="ask">ما عندك رقم جلسة؟</p><button class="big alt" data-back>ابدأ لعبة جديدة<small>ويدخل معك صاحبك برقم</small></button><div class="roles"><button class="aid" data-host>أنا المقدم</button></div>' : '<button class="aid" data-back>رجوع للعبة</button>'}</section>`;
       return;
     }
     const q = st?.ask;
@@ -46,12 +51,13 @@ const Buzzer = (() => {
       : Date.now() - since < 12000 ? ['off', 'نربط جوالك…', '']
       : ['off', 'جوالك ما ارتبط', Net.solo ? 'تأكد إن اللعبة مفتوحة على الشاشة الكبيرة ورقمها صحيح. نحاول من جديد…' : 'سجّل دخولك في Claude، واطلب من صاحب اللعبة يدعوك بإيميلك من زر المشاركة. الرابط العام يفتح اللعبة بس ما يربط الجوالات.'])
       : q ? ['off', 'شوفوا الشاشة', 'أرقامكم بتطلع على الشريط']
+      : s?.r ? ['off', 'كمّلوا', 'الجولة الجاية بعد شوي']
       : mineWin ? ['win', 'أنت الأول!', pickIt ? 'اضغط جوابك بسرعة' : 'جاوب بسرعة'] : w ? ['off', w.t === me.t ? 'الدور على فريقكم' : 'الدور عليهم', w.name ? `${w.name} ضغط أول` : can && pickIt ? 'اضغطوا الجواب' : '']
       : live ? ['live', 'اضغط!', 'أول من يضغط يجاوب'] : st.open ? ['off', 'وصلت ضغطتك…', ''] : st.turn === me.t ? ['mine', 'دوركم!', pickIt ? 'أول ضغطة تنحسب' : a.length ? 'أول ضغطة تنحسب' : s?.p && !o.length ? 'قولوا الجواب بصوت عالي' : 'شوفوا الشاشة وجاوبوا'] : st.turn != null ? ['off', `الدور على ${names[st.turn]}`, 'استنوا دوركم'] : ['off', 'استعد', 'الزر يشتغل مع السؤال في «سباق الزر»'];
     ui.className = 'phone';
-    ui.innerHTML = `<div class="ph"><span class="tag t${me.t}">${esc(names[me.t])}</span><b>${esc(me.name)}</b><button class="aid" data-change>غيّر</button></div>${old ? '<p class="warn">الشاشة الكبيرة على نسخة قديمة. حدّثوا صفحتها عشان تجاوبون من الجوال.</p>' : ''}<div class="pm">${s ? `<section class="pq"><small>${esc(s.c)}</small>${s.q ? `<p>${esc(s.q)}</p>` : ''}</section>` : ''}<section class="pc">
+    ui.innerHTML = `<div class="ph"><span class="tag t${me.t}">${esc(names[me.t])}</span><b>${esc(me.name)}</b><button class="aid" data-change>غيّر</button></div>${st?.sc ? `<div class="sc"><span class="t${me.t}">نقاطكم <b>${+st.sc[me.t]}</b></span><span class="t${1 - me.t}">${esc(names[1 - me.t])} <b>${+st.sc[1 - me.t]}</b></span></div>` : ''}${old ? '<p class="warn">الشاشة الكبيرة على نسخة قديمة. حدّثوا صفحتها عشان تجاوبون من الجوال.</p>' : ''}<div class="pm">${s ? `<section class="pq"><small>${esc(s.c)}</small>${s.q ? `<p>${esc(s.q)}</p>` : ''}</section>` : ''}<section class="pc">
       <button class="dome t${me.t} ${cls}${s?.p || o.length || a.length ? ' mini' : ''}" ${cls === 'live' ? '' : 'aria-disabled="true"'}><strong>${esc(big)}</strong><small>${esc(small)}</small></button>
-      ${a.length ? `<div class="pa">${a.map(([r, x, y, now]) => `<button class="big${now ? ' now' : ''}" data-r="${r}" ${can ? '' : 'disabled'}>${esc(x)}<small>${esc(y)}</small></button>`).join('')}</div>` : ''}
+      ${a.length ? `<div class="pa${a.length > 3 ? ' many' : ''}">${a.map(([r, x, y, now]) => `<button class="big${now ? ' now' : ''}" data-r="${r}" ${can ? '' : 'disabled'}>${esc(x)}${y ? `<small>${esc(y)}</small>` : ''}</button>`).join('')}</div>` : ''}
       ${o.length ? `<div class="po${can ? '' : ' wait'}">${o.map(([r, x, k]) => `<button class="opt ${['', '', 'yes', 'no'][k] || ''}${k === 1 ? 'x' : ''}" data-r="${r}" ${can && r && !k ? '' : 'disabled'}><span>${esc(x)}</span></button>`).join('')}</div>` : ''}</section></div>`;
     picture(s, el => ui.querySelector('.pq small')?.after(el));
   }
@@ -60,7 +66,7 @@ const Buzzer = (() => {
   setInterval(hi, 4000);
   function press() {
     if (!on || !me || !st?.open || st.k === sent) return;
-    sent = st.k; Link.send('press', { k: st.k, t: me.t, name: me.name, by: key });
+    sent = st.k; Link.send('press', { k: st.k, t: me.t, name: me.name, by: key, ms: Date.now() - shown.at });
     navigator.vibrate?.(60); Sound.start(); Sound.play('buzz' + me.t); draw();
   }
   // «وقّف» تنحسب مع أول لمسة، لأن الصورة تتغيّر بسرعة

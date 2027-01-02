@@ -116,7 +116,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--sand);touch-action:p
 .end .score{justify-content:center}.end .team{flex-wrap:wrap}.end .team small{width:100%;font-weight:400;font-size:14px}.end .two{width:min(560px,100%)}
 
 /* المقدم */
-body.hosted .ho,body:not(.hosted) .st{display:none!important}
+body.hosted:not(.self) .ho,body:is(:not(.hosted),.self) .st{display:none!important}
 #corner #live{background:#0b7f80;color:#fff;cursor:default}#corner #live:not(:disabled){background:#d32f22;cursor:pointer}
 .hush{font:400 clamp(30px,5vw,52px)/1.4 var(--disp);color:var(--sand);padding:26px 0}
 .roles{display:flex;justify-content:center;gap:10px}
@@ -217,3 +217,24 @@ body.solo #ui.phone,body.solo #ui.host{padding-bottom:76px}
 body[data-view=hub] #qr{display:none}
 .codein{text-align:center;font:400 34px/1 var(--disp)!important;letter-spacing:.08em;min-height:66px!important}.codein.no{border-color:#ff8a7a}.join .roles{flex-wrap:wrap}
 @media(max-width:900px){#qr{width:auto}#qr div{width:72px;margin:0}#qr b{font-size:36px}}
+/* جهازين يكفون */
+body:not([data-role=screen]) #behost{display:none}body.here.ph1[data-turn="1"] :is(.opt,.flag,.grid button,.bets button,#halt,.aids,.helps),body.here.ph1 .bz.t1{opacity:.55;cursor:default}
+.pa.many{grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}.pa.many .big{min-height:60px;font-size:20px;padding:8px}.join .big small{display:block}#qr #qrs{background:var(--wine);margin-top:6px}
+.len.r3{grid-template-columns:repeat(3,minmax(0,1fr))}.rl{margin:0 0 -6px!important;font-size:16px!important}.len.r3 span{height:100%}
+/* لوحة المدير */
+#desk{position:fixed;z-index:2;inset-inline:0;bottom:0;background:var(--pale);color:var(--ink);padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between}#desk[hidden]{display:none}
+body.self #ui{padding-bottom:calc(var(--desk,120px) + 16px)}body.self #qr{display:none}
+.dinfo{display:grid;gap:2px;flex:1 1 320px;font-size:15px;line-height:1.6}.dinfo p{margin:0}.dinfo b{margin-inline-end:8px}.dinfo p:first-child b+span{font-weight:600;font-size:19px}
+.dact{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#desk .aid{background:var(--wine);min-height:44px}.dsc{display:flex;align-items:center;gap:4px;color:#fff;border-radius:8px;padding:2px}.dsc.t0{background:#d32f22}.dsc.t1{background:#0b7f80}.dsc b{min-width:32px;text-align:center;font:400 22px/1 var(--disp)}.dsc button{min-width:44px;min-height:40px;border:0;background:none;color:#fff;font-size:24px}
+.dinfo p{display:flex;gap:10px}.dinfo b{margin:0!important;opacity:.7;flex:none}
+#qr svg{width:100%!important}
+body[data-view=start] #ui{padding-top:28px}
+@media(max-width:620px){
+#qr div,#qr div+.how{display:none}body[data-view=start] #ui{padding-bottom:290px;padding-top:60px}
+#corner{gap:6px}#corner button,#room{font-size:13px!important;padding:0 10px!important;min-height:38px;white-space:nowrap;display:inline-flex;align-items:center}#corner [hidden],body[data-view=start] #room{display:none}
+body.self .card .pic{width:min(100%,calc(20dvh*1.78));margin-inline:auto}body.self .card .answer.ho{display:none!important}body.self .card .tag{padding:6px;font-size:20px}body.self .card h2{font-size:26px;white-space:nowrap}body.self .card .ask{margin:4px 0}
+.dact{justify-content:center;width:100%}.dinfo{flex-basis:100%;font-size:14px}.dinfo p:first-child b+span{font-size:17px}#desk{padding:8px 12px;gap:6px}
+}
+.sc{display:grid;grid-template-columns:3fr 2fr;gap:8px;width:100%;max-width:760px;margin-inline:auto}.sc span{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#fff;border-radius:10px;padding:6px 14px;font-weight:600;font-size:18px;line-height:1.3}.sc b{font:400 30px/1 var(--disp)}.sc span+span{opacity:.8;font-size:14px;font-weight:400}.sc span+span b{font-size:20px}.sc .t0{background:#d32f22}.sc .t1{background:#0b7f80}
+#pts{display:flex;gap:4px;align-self:center}#pts[hidden]{display:none!important}#pts b{min-width:38px;text-align:center;color:#fff;border-radius:6px;padding:8px;font:400 20px/1 var(--disp)}#pts .t0{background:#d32f22}#pts .t1{background:#0b7f80}
+@media(max-width:620px){body[data-view^=play] #room{display:none}}@media(max-height:620px){.sc span{padding:3px 12px}.sc b{font-size:22px}}
