@@ -39,7 +39,8 @@ const turnOf = () => !S || S.over ? null : $('header .tag.t0', ui) ? 0 : $('head
 function seen() {
   if (!S || !/^play/.test(document.body.dataset.view)) return null;
   const c = $('.card .cat', ui), q = $('.card .q', ui);
-  return { c: clip(c?.dataset.c || c?.textContent || $('.card h2', ui)?.textContent, 60), q: clip(q?.textContent, 200), o: $$('.card .opt', ui).map(b => [clip($('span', b).textContent, 80), b.disabled ? 1 : 0]) };
+  return { c: clip(c?.dataset.c || c?.textContent || $('.card h2', ui)?.textContent, 60), q: clip(q?.textContent, 200), o: $$('.card .opt', ui).map(b => [clip($('span', b).textContent, 80), b.disabled ? 1 : 0]),
+    p: $('.card .pic img', ui)?.getAttribute('src').match(/(\w+)\.jpg/)?.[1], m: $('.card .tiles', ui) ? $$('.card .tiles i', ui).map(i => +(i.className === 'off')).join('') : undefined };
 }
 function showTurn() {
   const t = /^(play|hub)/.test(document.body.dataset.view) ? turnOf() : null;
@@ -215,7 +216,7 @@ const PLAY = {
     });
     stop();
     const a = await choose($('#box'), name, shuffle(PLACES.filter(p => p[1] !== name)).slice(0, 3).map(p => p[1]), { team: t, sec: 12, h });
-    order.forEach(i => i.className = 'off'); mark($('#box'), name); Sound.play(a === name ? 'good' : 'bad'); await wait(1600);
+    order.forEach(i => i.className = 'off'); push(); mark($('#box'), name); Sound.play(a === name ? 'good' : 'bad'); await wait(1600);
     return { pts: only(t, a === name ? cut(val, h) : 0), answer: name, note: city, quiet: 1 };
   },
 

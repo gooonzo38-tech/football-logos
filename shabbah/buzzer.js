@@ -10,6 +10,17 @@ const Buzzer = (() => {
   Link.on('buzz', m => { if (!on) return; const { id, ...rest } = m, s = JSON.stringify(me ? rest : m.names); st = m; at = Date.now(); if (s !== sig) { sig = s; draw(); } });
   setInterval(() => { if (on && st && Date.now() - at > 12000) { st = null; sig = ''; if (me) draw(); } }, 2000);
 
+  // الصورة عنصر ثابت ننقله مع كل رسم، عشان ما ترمش وهي تنكشف
+  let pic = null;
+  function picture(s) {
+    const box = ui.querySelector('.pq'); if (!box || !/^[a-z]\d$/.test(s?.p || '')) return;
+    if (pic?.dataset.p !== s.p) {
+      pic = document.createElement('div'); pic.className = 'pic'; pic.dataset.p = s.p;
+      pic.innerHTML = `<img src="art/${s.p}.jpg" alt="صورة السؤال">${s.m ? `<div class="tiles">${'<i></i>'.repeat(12)}</div>` : ''}`;
+    }
+    box.querySelector('small').after(pic);
+    pic.querySelectorAll('.tiles i').forEach((i, n) => { i.className = s.m?.[n] === '1' ? 'off' : ''; });
+  }
   function draw() {
     const names = st?.names || ['الفريق الأحمر', 'الفريق الفيروزي'];
     if (!me) {
@@ -35,7 +46,8 @@ const Buzzer = (() => {
       : live ? ['live', 'اضغط!', 'أول من يضغط يجاوب'] : st.open ? ['off', 'وصلت ضغطتك…', ''] : st.turn === me.t ? ['mine', 'دوركم!', 'شوفوا الشاشة وجاوبوا'] : st.turn != null ? ['off', `الدور على ${names[st.turn]}`, 'استنوا دوركم'] : ['off', 'استعد', 'الزر يشتغل مع السؤال في «سباق الزر»'];
     ui.className = 'phone';
     ui.innerHTML = `<div class="ph"><span class="tag t${me.t}">${esc(names[me.t])}</span><b>${esc(me.name)}</b><button class="aid" data-change>غيّر</button></div>${st?.see?.c ? `<section class="pq"><small>${esc(st.see.c)}</small>${st.see.q ? `<p>${esc(st.see.q)}</p>` : ''}${st.see.o?.length ? `<ul>${st.see.o.map(([x, off]) => `<li${off ? ' class="x"' : ''}>${esc(x)}</li>`).join('')}</ul>` : ''}</section>` : ''}
-      <button class="dome t${me.t} ${cls}" ${cls === 'live' ? '' : 'aria-disabled="true"'}><strong>${esc(big)}</strong><small>${esc(small)}</small></button>`;
+      <button class="dome t${me.t} ${cls}${st?.see?.p ? ' mini' : ''}" ${cls === 'live' ? '' : 'aria-disabled="true"'}><strong>${esc(big)}</strong><small>${esc(small)}</small></button>`;
+    picture(st?.see);
   }
   Net.onChange(() => { if (on && me) { hi(); draw(); } });
   const hi = () => { if (on && me) Link.send('hi', { t: me.t, name: me.name, by: key }); if (on && me && !st) draw(); };
