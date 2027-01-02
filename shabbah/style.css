@@ -196,4 +196,4 @@ body:not([data-view=start],[data-view=hub]) #qr{display:none}body[data-view=hub]
 #qr[hidden]{display:none}
 .home h1,#curtain b{font-family:"thmanyah serif",Rakkas,serif}
 /* مكان لشارة الاستضافة أسفل الشاشة في النسخة المستقلة */
-body.solo .phone,body.solo .host{padding-bottom:76px}
+body.solo #ui.phone,body.solo #ui.host{padding-bottom:76px}
