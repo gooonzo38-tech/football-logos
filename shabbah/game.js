@@ -21,23 +21,72 @@ const GAMES = {
   ai: { name: 'على مزاجكم', hint: 'اكتبوا أي موضوع، والذكاء يسألكم فيه.', pic: 'a1', max: 6 }
 };
 
-let S = null, run = 0, timer = 0, end = 0, keys = null, sample = null;
+let S = null, run = 0, timer = 0, end = 0, ticking = false, paused = null, X = {}, keys = null, sample = null;
 const names = store.get('names', ['أهل السمر', 'أهل الغضا']);
 addEventListener('keydown', e => { if (keys && !e.repeat && !/INPUT/.test(e.target.tagName)) keys(e); });
 
+/* ---------- المقدم: نرسل له الأجوبة والأزرار، وننفذ أوامره ---------- */
+const sid = Math.random().toString(36).slice(2), hosted = () => document.body.classList.contains('hosted'), away = () => Host.on || Buzzer.on;
+const ids = new WeakMap(); let nid = 0, due = 0, heard = 0;
+const rid = el => { if (!ids.has(el)) ids.set(el, ++nid); return ids.get(el); };
+const byId = id => $$('button,input', ui).find(el => ids.get(el) === id);
+const clip = (s, n = 110) => s == null ? undefined : String(s).replace(/\s+/g, ' ').trim().slice(0, n);
+// اللي يشوفه المقدم فقط: q السؤال، a الجواب، hint، note، cue وش يسوي، bad الممنوعات
+function tell(o) { Object.assign(X, o); push(); }
+function push() { if (!due) due = setTimeout(() => { due = 0; if (!away() && heard) Link.send('stage', state()); }, 50); }
+function state() {
+  const label = b => b.matches('.flag') ? $('strong', b).textContent : b.matches('.opt') ? $('span', b).textContent : b.getAttribute('aria-label') || [...b.childNodes].map(c => c.textContent.trim()).filter(Boolean).join('، ');
+  const who = $('header .tag.t0', ui) ? 0 : $('header .tag.t1', ui) ? 1 : $('header .tag.both', ui) || !S || S.over ? null : S.turn;
+  return {
+    sid, title: clip($('.card h2, .turn h2, .result h2, .end h1', ui)?.innerText || 'شبّة', 70), t: who, names: S?.names || names,
+    score: S?.score, n: S?.n, total: S?.total, snd: Sound.on,
+    x: { q: clip(X.q, 200), a: clip(X.a), hint: clip(X.hint), note: clip(X.note), cue: clip(X.cue), bad: X.bad },
+    btn: $$('button', ui).filter(b => !b.closest('[hidden], .slide') && !b.matches('.role')).map(b => ({ r: rid(b), l: clip(label(b)), k: b.matches('.opt') ? 'opt' : b.matches('.aid') ? 'aid' : b.matches('.bz') ? 'bz t' + b.dataset.t : b.matches('.alt') ? 'alt' : b.matches('.flag, .grid button') ? 'mid' : '', off: b.disabled || undefined })),
+    inp: $$('input:not([type=radio])', ui).map(i => ({ r: rid(i), l: i.id === 'guess' ? 'الرقم اللي همسوا لك فيه' : i.id === 'topic' ? 'الموضوع' : 'اسم ' + (i.id === 'n0' ? 'الفريق الأحمر' : 'الفريق الفيروزي'), v: i.value, ...(i.type === 'range' ? { num: 1, min: +i.min, max: +i.max } : {}) })),
+    time: ticking ? { left: (paused ?? end - Date.now()) / 1000, p: paused != null } : undefined
+  };
+}
+Link.on('host', m => {
+  if (away() || (m.sid && m.sid !== sid)) return;
+  heard = Date.now();
+  if (m.do === 'bye') { document.body.classList.remove('hosted'); badge(); return; }
+  if (!hosted()) { document.body.classList.add('hosted'); badge(); }
+  for (const [k, v] of Object.entries(m.vals || {})) { const i = byId(+k); if (i && i.value !== v) { i.value = String(v).slice(0, 60); i.dispatchEvent(new Event('input')); } }
+  if (m.do === 'click') { const b = byId(m.r); if (b && !b.disabled && !b.closest('[hidden]')) b.click(); }
+  if (m.do === 'pause' && ticking) { paused = paused == null ? end - Date.now() : null; Sound.beat(paused == null); }
+  if (m.do === 'more' && ticking) paused == null ? end += 10000 : paused += 10000;
+  if (m.do === 'out' && ticking) { paused = null; end = Date.now(); }
+  if (m.do === 'score' && S && (m.t === 0 || m.t === 1)) { S.score[m.t] = Math.max(0, S.score[m.t] + Math.sign(m.d)); const b = $(`.team.t${m.t} b`, ui); if (b) b.textContent = S.score[m.t]; if (!S.over) heat(); }
+  if (m.do === 'quit' && S) home();
+  push();
+});
+function badge() {
+  const b = $('#live'), lost = hosted() && Date.now() - heard > 15000;
+  b.hidden = !hosted(); b.textContent = lost ? 'انقطع المقدم. اضغط وكمّلوا بدونه' : 'المقدم متصل'; b.disabled = !lost;
+}
+$('#live').onclick = () => { document.body.classList.remove('hosted'); badge(); };
+setInterval(() => { badge(); push(); sendBuzz(); }, 3000);
+// زر السرعة: k رقم السؤال، open مفتوح للضغط، win مين ضغط أول
+let bz = { k: '', open: false, win: null }, onPress = null;
+function sendBuzz(o) { if (o) bz = { ...bz, ...o }; if (!away() && S) Link.send('buzz', { ...bz, names: S?.names || names }); }
+Link.on('press', m => { if (!away() && bz.open && m.k === bz.k && (m.t === 0 || m.t === 1)) onPress?.({ t: m.t, name: clip(m.name, 14), by: clip(m.by, 20) }); });
+new MutationObserver(l => { if (l.some(m => !m.target.closest?.('#time') && !m.target.parentElement?.closest('#time'))) push(); }).observe(ui, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'hidden', 'aria-pressed'] });
+for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => { if (!away()) { Sound.start(); setTimeout(push, 200); } });
+
 /* ---------- أدوات العرض ---------- */
 function show(html, cls = '') {
-  keys = null; stop();
+  keys = null; stop(); X = {}; push();
   ui.className = cls; ui.innerHTML = html; ui.scrollTop = 0;
   document.body.dataset.view = cls;
 }
-function stop() { clearInterval(timer); timer = 0; Sound.beat(false); }
+function stop() { clearInterval(timer); timer = 0; ticking = false; paused = null; Sound.beat(false); push(); }
 function countdown(sec, done) {
   stop();
-  const bar = $('#time'); let last = sec; end = Date.now() + sec * 1000;
+  const bar = $('#time'); let last = sec; end = Date.now() + sec * 1000; ticking = true; push();
   Sound.beat(true);
   bar.innerHTML = '<i></i><b></b>'; $('b', bar).textContent = sec;
   timer = setInterval(() => {
+    if (paused != null) { end = Date.now() + paused; return; }
     const left = Math.max(0, (end - Date.now()) / 1000), n = Math.ceil(left);
     $('i', bar).style.transform = `scaleX(${Math.min(1, left / sec)})`;
     if (n !== last) { last = n; $('b', bar).textContent = n; bar.classList.toggle('hot', n <= 5); if (n <= 5 && n) Sound.play('tick'); Sound.beat(true, n <= 5 ? 1.6 : n <= sec / 2 ? 1.25 : 1); }
@@ -104,11 +153,17 @@ const PLAY = {
     const [pic, text, mean] = pick('mathal', PROVERBS), h = { text: mean };
     show(`<section class="card">${head('وش المثل؟', t)}<div class="pic"><img src="art/${pic}.jpg" alt="رسمة تمثّل مثل شعبي"></div>
       <div id="box"><div class="two"><button class="big" data-v="say">عرفناه بدون خيارات<small><span id="v6">6 حطبات</span>، والفريق الثاني يحكم</small></button><button class="big alt" data-v="opt">عطونا خيارات<small id="v3">3 حطبات</small></button></div><div class="helps">${hintRow(h)}</div></div></section>`, 'play');
-    const box = $('#box');
+    const box = $('#box'), secret = { a: text, hint: mean }; tell({ ...secret, cue: 'اسألهم: تعرفونه ولا تبون خيارات؟' });
     bindHint(h, () => { $('#v6').textContent = logs(cut(6, h)); $('#v3').textContent = logs(cut(3, h)); });
     const how = await new Promise(r => { countdown(45, () => r('opt')); click('.big').then(b => r(b.dataset.v)); });
     stop();
     if (how === 'say') {
+      if (hosted()) {
+        box.innerHTML = `<p class="ask st">قولوا المثل بصوت عالي، والمقدم يحكم.</p><p class="answer ho">${text}</p><div class="two ho"><button class="big" data-v="1">صح عليهم</button><button class="big alt" data-v="">لا، غلط</button></div>`;
+        tell({ cue: 'اسمع جوابهم واحكم: صح أو غلط.' });
+        const ok = (await click('.big')).dataset.v;
+        return { pts: only(t, ok ? cut(6, h) : 0), answer: text, note: mean };
+      }
       box.innerHTML = `<p class="ask">قولوا المثل بصوت عالي، وبعدها اكشفوه.</p><div class="two one"><button class="big">اكشف المثل</button></div>`;
       await click('.big');
       box.innerHTML = `<p class="answer">${text}</p><p class="ask">${esc(S.names[1 - t])}، احكموا بالحق: جوابهم صح؟</p><div class="two"><button class="big" data-v="1">صح عليهم</button><button class="big alt" data-v="">لا، غلط</button></div>`;
@@ -125,13 +180,14 @@ const PLAY = {
     const [pic, name, city, clue] = pick('place', PLACES), h = { text: clue };
     show(`<section class="card">${head('وين هذا؟', t)}<div class="pic"><img src="art/${pic}.jpg" alt="معلم سعودي مغطى"><div class="tiles">${'<i></i>'.repeat(12)}</div></div>
       <div id="box"><div class="two one"><button class="big" id="halt">وقّف! عرفناه<small id="val">6 حطبات</small></button></div><div class="helps">${hintRow(h)}</div></div></section>`, 'play');
+    tell({ a: name, note: city, hint: clue, cue: 'إذا قالوا «وقّف» اضغط الزر فورًا.' });
     const order = shuffle($$('.tiles i')); let open = 0, val = 6;
     const uncover = () => { order[open++].className = 'off'; val = Math.max(1, 6 - Math.floor(open / 2)); $('#val').textContent = logs(cut(val, h)); Sound.play('reveal'); };
     bindHint(h, () => $('#val').textContent = logs(cut(val, h)));
     Sound.beat(true);
     await new Promise(r => {
       uncover();
-      timer = setInterval(() => { if (open < 11) uncover(); else { stop(); r(); } }, 2100);
+      timer = setInterval(() => { if (paused != null) return; if (open < 11) uncover(); else { stop(); r(); } }, 2100);
       $('#halt').onclick = r;
       keys = e => { if (e.code === 'Space') { e.preventDefault(); r(); } };
     });
@@ -147,35 +203,43 @@ const PLAY = {
       const q = pick('q', QUESTIONS, x => x[0] === cats[n] && x[1] <= 2), dead = [], h = { text: q[7] };
       show(`<section class="card">${head(`السؤال ${n + 1} من 3`)}<p class="cat">${CATS[q[0]]}</p><p class="q">${q[2]}</p><div id="box"></div></section>
         <div class="buzzers"><button class="bz t0" data-t="0">${esc(S.names[0])}<small>${logs(pts[0])}</small></button><button class="bz t1" data-t="1">${esc(S.names[1])}<small>${logs(pts[1])}</small></button></div>`, 'play race');
-      let t = await new Promise(r => {
-        $$('.bz').forEach(b => b.onpointerdown = b.onclick = () => r(+b.dataset.t));
-        keys = e => { if (e.code === 'KeyA') r(0); if (e.code === 'KeyL') r(1); };
-        countdown(20, () => r(null));
+      tell({ q: q[2], a: q[3], hint: q[7], cue: 'اقرأ السؤال. اللي يضغط أول يجاوب، أو اضغط عنه إذا رفع يده.' });
+      sendBuzz({ k: sid + ++nid, open: true, win: null });
+      const hit = await new Promise(r => {
+        onPress = r;
+        $$('.bz').forEach(b => b.onpointerdown = b.onclick = () => r({ t: +b.dataset.t }));
+        keys = e => { if (e.code === 'KeyA') r({ t: 0 }); if (e.code === 'KeyL') r({ t: 1 }); };
+        countdown(20, () => r({ t: null }));
       });
+      let t = hit.t; onPress = null;
+      sendBuzz({ open: false, win: t === null ? null : hit });
       if (id !== run) return new Promise(() => {});
       stop();
       if (t !== null) for (let go = 0; go < 2; go++) {
         $$('.bz').forEach(b => { b.disabled = true; b.classList.toggle('on', +b.dataset.t === t); });
         Sound.play('buzz' + t); $('header .tag').outerHTML = tag(t);
+        if (!go && hit.name) { $('.cat').textContent = `${hit.name} ضغط أول!`; tell({ cue: `${hit.name} ضغط أول. اسمع جوابه واضغط الخيار.` }); }
+        if (go) sendBuzz({ win: { t } });
         const a = await choose($('#box'), q[3], q.slice(4, 7), { sec: 8, help: false, dead, h });
         if (a === q[3]) { pts[t] += cut(2, h); Sound.play('good'); break; }
         Sound.play('bad'); if (a) dead.push(a);
         await wait(700); t = 1 - t;
       } else { $('#box').innerHTML = `<p class="ask">محد ضغط. الجواب: ${q[3]}</p>`; Sound.play('bad'); }
-      mark($('#box'), q[3]); await wait(1700);
+      mark($('#box'), q[3]); await wait(1700); sendBuzz({ win: null });
     }
     return { pts };
   },
 
   async taboo(t) {
-    show(`<section class="card">${head('لا تقولها', t)}<p class="ask wide">واحد من ${esc(S.names[t])} يمسك الشاشة ويوصّل الكلمة لفريقه بالكلام. ممنوع يقول الكلمة أو أي كلمة من الممنوعات. ${esc(S.names[1 - t])} يراقبون من وراه.</p><div class="two one"><button class="big">جاهز، ابدأ<small>45 ثانية، كل كلمة بحطبة</small></button></div></section>`, 'play');
+    show(`<section class="card">${head('لا تقولها', t)}<p class="ask wide st">واحد من ${esc(S.names[t])} يوقف عند شاشة المقدم ويوصّل الكلمة لفريقه بالكلام. ممنوع يقولها أو يقول أي كلمة من الممنوعات.</p><p class="ask wide ho">واحد من ${esc(S.names[t])} يمسك الشاشة ويوصّل الكلمة لفريقه بالكلام. ممنوع يقول الكلمة أو أي كلمة من الممنوعات. ${esc(S.names[1 - t])} يراقبون من وراه.</p><div class="two one"><button class="big">جاهز، ابدأ<small>45 ثانية، كل كلمة بحطبة</small></button></div></section>`, 'play');
+    tell({ cue: 'الكلمات بتطلع هنا عندك. خل الموصّل يوقف جنبك، واضغط ابدأ.' });
     await click('.big');
     let n = 0, skips = 3, over = false;
-    show(`<section class="card">${head('وصّلها!', t)}<div id="word"></div><div class="three"><button class="big" data-v="ok">عرفوها</button><button class="big mid" data-v="skip">تخطّي <small></small></button><button class="big alt" data-v="foul">قال ممنوع</button></div><p class="tally"></p></section>`, 'play');
+    show(`<section class="card">${head('وصّلها!', t)}<div id="word" class="ho"></div><p class="hush st">الكلمة عند المقدم</p><div class="three ho"><button class="big" data-v="ok">عرفوها</button><button class="big mid" data-v="skip">تخطّي <small></small></button><button class="big alt" data-v="foul">قال ممنوع</button></div><p class="tally"></p></section>`, 'play');
     const next = () => {
       const w = pick('taboo', TABOO);
       $('#word').innerHTML = `<strong>${w[0]}</strong><ul>${w.slice(1).map(x => `<li>${x}</li>`).join('')}</ul>`;
-      $('[data-v=skip] small').textContent = `باقي ${skips}`; $('[data-v=skip]').disabled = !skips; $('.tally').textContent = logs(n);
+      $('[data-v=skip] small').textContent = `باقي ${skips}`; $('[data-v=skip]').disabled = !skips; $('.tally').textContent = logs(n); tell({ a: w[0], bad: w.slice(1), cue: 'عرفوها؟ اضغط. قال كلمة ممنوعة؟ تنقص حطبة.' });
     };
     next();
     await new Promise(r => {
@@ -196,10 +260,11 @@ const PLAY = {
     const span = hi - lo, a0 = Math.round(Math.max(lo, ans - span * .17)), a1 = Math.round(Math.min(hi, ans + span * .12));
     for (const k of [t, 1 - t]) {
       const h = { text: `الجواب بين ${num(a0)} و${num(a1)}` };
-      show(`<section class="card">${head('الأقرب', k)}<p class="q">${q}</p><p class="ask">${esc(S.names[1 - k])}، لا تطالعون!</p>
-        <output id="num" dir="ltr">?</output><span class="unit">${year ? 'ميلادي' : unit}</span>
-        <div class="slide" dir="ltr"><button data-d="-1" aria-label="أقل">−</button><input id="guess" type="range" min="${lo}" max="${hi}" step="1" value="${Math.round((lo + hi) / 2)}" aria-label="تخمينكم"><button data-d="1" aria-label="أكثر">+</button></div>
-        <div class="two one"><button class="big" id="ok">ثبّت الرقم</button></div><div class="helps">${hintRow(h)}</div></section>`, 'play');
+      show(`<section class="card">${head('الأقرب', k)}<p class="q">${q}</p><p class="ask ho">${esc(S.names[1 - k])}، لا تطالعون!</p><p class="hush st">اهمسوا رقمكم للمقدم</p>
+        <output id="num" class="ho" dir="ltr">?</output><span class="unit">${year ? 'ميلادي' : unit}</span>
+        <div class="slide ho" dir="ltr"><button data-d="-1" aria-label="أقل">−</button><input id="guess" type="range" min="${lo}" max="${hi}" step="1" value="${Math.round((lo + hi) / 2)}" aria-label="تخمينكم"><button data-d="1" aria-label="أكثر">+</button></div>
+        <div class="two one ho"><button class="big" id="ok">ثبّت الرقم</button></div><div class="helps">${hintRow(h)}</div></section>`, 'play');
+      tell({ q, a: num(ans) + ' ' + (year ? 'ميلادي' : unit), hint: h.text, cue: `اكتب رقم ${S.names[k]} بدون ما تقوله، ثم ثبّته.` });
       const r = $('#guess'), o = $('#num'), upd = () => o.textContent = num(+r.value);
       r.oninput = upd; upd(); $$('.slide button').forEach(b => b.onclick = () => { r.value = +r.value + +b.dataset.d; upd(); });
       bindHint(h, () => { r.min = a0; r.max = a1; upd(); });
@@ -222,6 +287,7 @@ const PLAY = {
   async ai(t) {
     show(`<section class="card">${head('على مزاجكم', t)}<p class="ask wide">اكتبوا أي موضوع تحبونه: مسلسل، لعبة، هواية، أو حتى «الشاورما». يجيكم 3 أسئلة، كل واحد بحطبتين.</p>
       <form id="f"><label class="sr" for="topic">الموضوع</label><input id="topic" maxlength="60" autocomplete="off" placeholder="مثلًا: أفلام بيكسار"><button class="big">جهّز الأسئلة</button></form><p class="ask err" role="status"></p></section>`, 'play');
+    tell({ cue: 'اكتب الموضوع اللي يختارونه، ثم جهّز الأسئلة.' });
     const qs = await new Promise(r => $('#f').onsubmit = async e => {
       e.preventDefault();
       const topic = $('#topic').value.trim(), b = $('#f button'), err = $('.err'); if (!topic) return $('#topic').focus();
@@ -248,6 +314,7 @@ const PLAY = {
 async function ask(t, [q, a, w1, w2, w3, clue], val, cat, sec = 20) {
   const h = { text: clue };
   show(`<section class="card">${head(logs(val), t)}<p class="cat">${esc(cat)}</p><p class="q">${esc(q)}</p><div id="box"></div></section>`, 'play');
+  tell({ q, a, hint: clue, cue: 'اقرأ السؤال والخيارات، واضغط اللي يختارونه.' });
   const got = await choose($('#box'), a, [w1, w2, w3], { team: t, sec, h });
   mark($('#box'), String(a)); Sound.play(got === a ? 'good' : 'bad'); await wait(1400);
   return { pts: only(t, got === a ? cut(val, h) : 0), answer: a, quiet: 1 };
@@ -276,7 +343,8 @@ async function hub() {
 async function award({ pts, answer, note, quiet }, title) {
   const win = pts[0] === pts[1] ? null : pts[0] > pts[1] ? 0 : 1, sum = pts[0] + pts[1];
   if (!quiet) Sound.play(sum > 0 ? 'good' : 'bad');
-  show(`${board()}<section class="result ${win == null ? '' : 't' + win}"><h2>${title || (sum ? [0, 1].filter(t => pts[t]).map(t => `${esc(S.names[t])}: ${logs(pts[t])}`).join('<br>') : 'ولا حطبة هالمرة')}</h2>${answer != null ? `<p class="answer">${esc(answer)}</p>` : ''}${note ? `<p>${esc(note)}</p>` : ''}<button class="big" id="next" hidden>كمّلوا</button></section>`, 'award');
+  show(`${board()}<section class="result ${win == null ? '' : 't' + win}"><h2>${title || (sum ? [0, 1].filter(t => pts[t]).map(t => `${esc(S.names[t])}: ${logs(pts[t])}`).join('<br>') : 'ولا حطبة هالمرة')}</h2>${answer != null ? `<p class="answer">${esc(answer)}</p>` : ''}${note ? `<p>${esc(note)}</p>` : ''}<button class="big ho" id="next" hidden>كمّلوا</button></section>`, 'award');
+  tell({ a: answer, note });
   $('#say').textContent = $('.result h2').innerText;
   await wait(350);
   for (const t of [0, 1]) for (let i = 0; i < Math.abs(pts[t]); i++) {
@@ -356,15 +424,18 @@ function finish() {
 
 function begin(total) {
   S = { names: [...names], score: [0, 0], turn: Math.random() < .5 ? 0 : 1, n: 0, total, aid: [0, 1].map(() => ({ dbl: 1, faz: 1, may: 1 })), water: [false, false], best: [{}, {}], last: [null, null], wind: 2 + Math.floor(Math.random() * (total - 3)) };
-  Sound.start(); match();
+  Sound.start(); sendBuzz({ open: false, win: null }); match();
 }
 
 function home() {
+  if (S) sendBuzz({ open: false, win: null });
   run++; S = null; stop(); $('#quit').hidden = true; Fire.set(0, .55);
   show(`<section class="home"><h1>شبّة</h1><p class="lead">فريقين ونار وحدة. كل جواب صح حطبة، والنار تميل للأقوى.</p>
     <form id="go"><div class="vs" dir="ltr">${[0, 1].map(t => `<label class="t${t}" dir="rtl">${t ? 'الفريق الفيروزي' : 'الفريق الأحمر'}<input id="n${t}" maxlength="16" autocomplete="off" value="${esc(names[t])}"></label>`).join('')}</div>
     <div class="len" role="radiogroup" aria-label="طول اللعبة">${[[6, 'سريعة', '15 دقيقة تقريبًا'], [10, 'جلسة كاملة', '25 دقيقة تقريبًا']].map(([v, n, d]) => `<label><input type="radio" name="len" id="len${v}" value="${v}" ${store.get('len', 6) === v ? 'checked' : ''}><span><b>${n}</b> ${d}</span></label>`).join('')}</div>
-    <button class="big">ولّعوا الشبّة</button></form></section>`, 'start');
+    <button class="big">ولّعوا الشبّة</button></form>
+    <div class="roles"><button class="aid role" id="behost">جهاز المقدم</button><button class="aid role" id="bephone">جوال متسابق</button></div></section>`, 'start');
+  $('#behost').onclick = host; $('#bephone').onclick = phone;
   $('#go').onsubmit = e => {
     e.preventDefault();
     [0, 1].forEach(t => names[t] = $('#n' + t).value.trim() || ['أهل السمر', 'أهل الغضا'][t]);
@@ -373,13 +444,17 @@ function home() {
   };
 }
 
+function off() { run++; S = null; stop(); $('#quit').hidden = true; document.body.classList.remove('hosted'); badge(); }
+function host() { off(); Host.open(home); }
+function phone() { off(); Buzzer.open(home); }
+
 $('#mute').onclick = e => { const m = e.target.getAttribute('aria-pressed') !== 'true'; e.target.setAttribute('aria-pressed', m); e.target.textContent = m ? 'الصوت مقفل' : 'الصوت شغّال'; Sound.mute(m); store.set('mute', m); };
 if (store.get('mute', false)) $('#mute').click();
 $('#quit').onclick = e => { const b = e.target; if (b.dataset.sure) { delete b.dataset.sure; b.textContent = 'إنهاء اللعبة'; home(); } else { b.dataset.sure = 1; b.textContent = 'متأكد؟ اضغط مرة ثانية'; setTimeout(() => { delete b.dataset.sure; b.textContent = 'إنهاء اللعبة'; }, 3000); } };
 
 // الذكاء: يظهر فقط إذا كان متاح للمشاهد
 window.claude?.use?.('sample').then(s => { sample = s; }).catch(() => {});
-window.claude?.hot?.snapshot?.(() => (S && !S.over ? { S } : {}));
-const boot = d => { if (d?.S) { S = d.S; match(); } else home(); };
+window.claude?.hot?.snapshot?.(() => (Host.on ? { host: 1 } : Buzzer.on ? { phone: 1 } : S && !S.over ? { S } : {}));
+const boot = d => { if (d?.host || location.hash === '#host') host(); else if (d?.phone || location.hash === '#buzzer') phone(); else if (d?.S) { S = d.S; match(); } else home(); };
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data);
 }

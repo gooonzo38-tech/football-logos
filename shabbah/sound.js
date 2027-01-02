@@ -98,6 +98,7 @@ const Sound = (() => {
   };
   return {
     start,
+    get on() { return ctx?.state === 'running' && !muted; },
     play(name) { if (ctx && !muted) fx[name](ctx.currentTime + .01); },
     beat(on, rate = 1) { if (on && !beatOn) { step = 0; beatT = 0; } beatOn = on; beatRate = rate; },
     mute(v) { muted = v; if (out) out.gain.value = v ? 0 : .8; }

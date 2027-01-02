@@ -1,0 +1,32 @@
+// الربط بين شاشة العرض وشاشة المقدم وجوالات المتسابقين.
+// stage/host: أجوبة وأوامر، ونقبلها فقط من نفس الحساب، فالمتسابق ما تظهر له ولا يقدر يتحكم.
+// buzz: حالة الزر لكل الموجودين. press: ضغطة المتسابق (ترسل كـpresence لأنها متاحة لأي مشاهد).
+// نافذتين على نفس الجهاز ترتبط عبر BroadcastChannel.
+const Link = (() => {
+  const subs = { stage: [], host: [], buzz: [], press: [] }, seen = new Set();
+  let room = null, bc = null, mine = {};
+  const rx = (topic, m) => {
+    if (!m || typeof m !== 'object' || !subs[topic] || seen.has(m.id)) return;
+    seen.add(m.id); if (seen.size > 400) seen.delete(seen.values().next().value);
+    subs[topic].forEach(f => f(m));
+  };
+  try { bc = new BroadcastChannel('shabbah'); bc.onmessage = e => rx(e.data?.topic, e.data?.m); } catch { /* غير مدعوم */ }
+  window.claude?.use?.('room').then(r => {
+    if (!r) return;
+    room = r;
+    const gone = () => { room = null; };
+    for (const topic of ['stage', 'host']) r.on(topic, m => { if (m.isMe && !m.sameTab) rx(topic, m.data); }, gone);
+    r.on('buzz', m => { if (!m.sameTab) rx('buzz', m.data); }, gone);
+    r.onPeers(c => [...c.joined, ...c.updated].forEach(p => { if (!p.sameTab && p.presence.press) rx('press', p.presence.press); }), gone);
+    if (Object.keys(mine).length) r.presence(mine).catch(() => {});
+  }).catch(() => {});
+  return {
+    on(topic, f) { subs[topic].push(f); },
+    send(topic, data) {
+      const m = { ...data, id: Math.random().toString(36).slice(2) };
+      bc?.postMessage({ topic, m });
+      if (topic === 'press') { mine = { press: m }; room?.presence(mine).catch(() => {}); }
+      else room?.emit(topic, m).catch(() => {});
+    }
+  };
+})();

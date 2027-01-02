@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>شبّة: لعبة الجلسات</title>
-<meta name="claude:search" content="An Arabic (Saudi dialect) party game for two teams on one shared screen. Teams gather around a desert campfire and win logs by guessing proverbs and landmarks from illustrations, buzzing in on trivia, describing forbidden words and guessing numbers; the fire leans and turns the leading team's colour. Illustrated AlUla dusk scene in wine, coral and turquoise. Also: trivia night, quiz board, Taboo-style game.">
+<meta name="claude:search" content="An Arabic (Saudi dialect) party game for two teams on one shared screen. Teams gather around a desert campfire and win logs by guessing proverbs and landmarks from illustrations, buzzing in on trivia, describing forbidden words and guessing numbers; the fire leans and turns the leading team's colour. Illustrated AlUla dusk scene in wine, coral and turquoise. A second device can open a private presenter screen with the answers and remote controls, and phones can act as buzzers. Also: trivia night, quiz board, Taboo-style game.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;800&family=Rakkas&display=swap">
 <link rel="stylesheet" href="fonts.css">
@@ -18,12 +18,16 @@
 <div id="corner">
   <claude-share></claude-share>
   <button id="mute" aria-pressed="false">الصوت شغّال</button>
+  <button id="live" hidden disabled></button>
   <button id="quit" hidden>إنهاء اللعبة</button>
 </div>
 <p id="say" class="sr" aria-live="polite"></p>
 <script src="bank.js"></script>
 <script src="sound.js"></script>
 <script src="fire.js"></script>
+<script src="link.js"></script>
+<script src="host.js"></script>
+<script src="buzzer.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
