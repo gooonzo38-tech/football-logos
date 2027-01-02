@@ -18,6 +18,8 @@ const Host = (() => {
     const fresh = !st; st = m; at = Date.now();
     const { time, id, inp, ...rest } = m, s = JSON.stringify([rest, inp?.map(i => i.r), !!time, time?.p]);
     if (fresh || s !== sig) { sig = s; draw(); }
+    // اللي يكتبه الفريق يوصل للمقدم أول بأول
+    inp?.forEach(i => { const el = ui.querySelector(`[data-in="${i.r}"]`); if (el && el !== document.activeElement) el.value = i.v; });
     clock();
   });
   setInterval(() => {
@@ -48,7 +50,7 @@ const Host = (() => {
         ${sheet ? `<section class="secret">${x.a != null ? `<p>الجواب</p><strong>${esc(x.a)}</strong>` : ''}${x.bad ? `<p>ممنوع يقول</p><ul>${x.bad.map(b => `<li>${esc(b)}</li>`).join('')}</ul>` : ''}
           <dl>${[['السؤال', x.q], ['الهنت', x.hint], ['معلومة', x.note], ['دورك الحين', x.cue]].filter(r => r[1]).map(r => `<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl></section>` : ''}
         <section class="hctl">
-          ${inp.map(i => `<label>${esc(i.l)}<input data-in="${i.r}" id="in${i.r}" value="${esc(i.v)}" ${i.num ? `type="number" inputmode="numeric" min="${i.min}" max="${i.max}"` : 'maxlength="60" autocomplete="off"'}></label>`).join('')}
+          ${inp.map(i => `<label>${esc(i.l)}<input data-in="${i.r}" id="in${i.r}" value="${esc(i.v)}" ${i.num ? 'inputmode="numeric" maxlength="6" dir="ltr" autocomplete="off"' : 'maxlength="60" autocomplete="off"'}></label>`).join('')}
           ${opts.length ? `<div class="hopts">${opts.map((b, i) => `<button class="opt ${b.l === x.a ? 'yes' : ''}" data-r="${b.r}" ${b.off ? 'disabled' : ''}><kbd>${i + 1}</kbd><span>${esc(b.l)}</span>${b.l === x.a ? '<em>الصح</em>' : ''}</button>`).join('')}</div>` : ''}
           <div class="hbtns">${rest.map(b => `<button class="${b.k === 'aid' ? 'aid' : 'big ' + esc(b.k)}" data-r="${b.r}" ${b.off ? 'disabled' : ''}>${esc(b.l)}</button>`).join('')}</div>
           ${btn.length ? '' : '<p class="ask">لحظة، الشاشة الكبيرة تعرض النتيجة…</p>'}

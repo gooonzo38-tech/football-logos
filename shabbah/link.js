@@ -3,7 +3,7 @@
 // buzz: حالة الزر لكل الموجودين. press: ضغطة المتسابق (ترسل كـpresence لأنها متاحة لأي مشاهد).
 // نافذتين على نفس الجهاز ترتبط عبر BroadcastChannel.
 const Link = (() => {
-  const subs = { stage: [], host: [], buzz: [], press: [] }, seen = new Set();
+  const subs = { stage: [], host: [], buzz: [], press: [], hi: [] }, seen = new Set();
   let room = null, bc = null, mine = {};
   const rx = (topic, m) => {
     if (!m || typeof m !== 'object' || !subs[topic] || seen.has(m.id)) return;
@@ -17,7 +17,7 @@ const Link = (() => {
     const gone = () => { room = null; };
     for (const topic of ['stage', 'host']) r.on(topic, m => { if (m.isMe && !m.sameTab) rx(topic, m.data); }, gone);
     r.on('buzz', m => { if (!m.sameTab) rx('buzz', m.data); }, gone);
-    r.onPeers(c => [...c.joined, ...c.updated].forEach(p => { if (!p.sameTab && p.presence.press) rx('press', p.presence.press); }), gone);
+    r.onPeers(c => [...c.joined, ...c.updated].forEach(p => { if (!p.sameTab) for (const t of ['press', 'hi']) if (p.presence[t]) rx(t, p.presence[t]); }), gone);
     if (Object.keys(mine).length) r.presence(mine).catch(() => {});
   }).catch(() => {});
   return {
@@ -25,7 +25,7 @@ const Link = (() => {
     send(topic, data) {
       const m = { ...data, id: Math.random().toString(36).slice(2) };
       bc?.postMessage({ topic, m });
-      if (topic === 'press') { mine = { press: m }; room?.presence(mine).catch(() => {}); }
+      if (topic === 'press' || topic === 'hi') { mine = { ...mine, [topic]: m }; room?.presence(mine).catch(() => {}); }
       else room?.emit(topic, m).catch(() => {});
     }
   };
