@@ -152,23 +152,17 @@ const PLAY = {
   async mathal(t) {
     const [pic, text, mean] = pick('mathal', PROVERBS), h = { text: mean };
     show(`<section class="card">${head('وش المثل؟', t)}<div class="pic"><img src="art/${pic}.jpg" alt="رسمة تمثّل مثل شعبي"></div>
-      <div id="box"><div class="two"><button class="big" data-v="say">عرفناه بدون خيارات<small><span id="v6">6 حطبات</span>، والفريق الثاني يحكم</small></button><button class="big alt" data-v="opt">عطونا خيارات<small id="v3">3 حطبات</small></button></div><div class="helps">${hintRow(h)}</div></div></section>`, 'play');
+      <div id="box"><div class="two"><button class="big" data-v="say">عرفناه بدون خيارات<small><span id="v6">6 حطبات</span>، والمقدم يحكم</small></button><button class="big alt" data-v="opt">عطونا خيارات<small id="v3">3 حطبات</small></button></div><div class="helps">${hintRow(h)}</div></div></section>`, 'play');
     const box = $('#box'), secret = { a: text, hint: mean }; tell({ ...secret, cue: 'اسألهم: تعرفونه ولا تبون خيارات؟' });
     bindHint(h, () => { $('#v6').textContent = logs(cut(6, h)); $('#v3').textContent = logs(cut(3, h)); });
-    const how = await new Promise(r => { countdown(45, () => r('opt')); click('.big').then(b => r(b.dataset.v)); });
+    // الحكم للمقدم فقط: بدون جهاز مقدم متصل نروح للخيارات مباشرة واللعبة تصحح لحالها
+    const how = !hosted() ? 'opt' : await new Promise(r => { countdown(45, () => r('opt')); click('.big').then(b => r(b.dataset.v)); });
     stop();
     if (how === 'say') {
-      if (hosted()) {
-        box.innerHTML = `<p class="ask st">قولوا المثل بصوت عالي، والمقدم يحكم.</p><p class="answer ho">${text}</p><div class="two ho"><button class="big" data-v="1">صح عليهم</button><button class="big alt" data-v="">لا، غلط</button></div>`;
-        tell({ cue: 'اسمع جوابهم واحكم: صح أو غلط.' });
-        const ok = (await click('.big')).dataset.v;
-        return { pts: only(t, ok ? cut(6, h) : 0), answer: text, note: mean };
-      }
-      box.innerHTML = `<p class="ask">قولوا المثل بصوت عالي، وبعدها اكشفوه.</p><div class="two one"><button class="big">اكشف المثل</button></div>`;
-      await click('.big');
-      box.innerHTML = `<p class="answer">${text}</p><p class="ask">${esc(S.names[1 - t])}، احكموا بالحق: جوابهم صح؟</p><div class="two"><button class="big" data-v="1">صح عليهم</button><button class="big alt" data-v="">لا، غلط</button></div>`;
+      box.innerHTML = `<p class="ask">قولوا المثل بصوت عالي، والمقدم يحكم.</p><p class="answer ho">${text}</p><div class="two ho"><button class="big" data-v="1">صح عليهم</button><button class="big alt" data-v="">لا، غلط</button></div>`;
+      tell({ cue: 'اسمع جوابهم واحكم: صح أو غلط.' });
       const ok = (await click('.big')).dataset.v;
-      return { pts: only(t, ok ? cut(6, h) : 0), note: mean };
+      return { pts: only(t, ok ? cut(6, h) : 0), answer: text, note: mean };
     }
     const wrong = shuffle(PROVERBS.filter(p => p[1] !== text)).slice(0, 3).map(p => p[1]);
     const a = await choose(box, text, wrong, { team: t, h });
