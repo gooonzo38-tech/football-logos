@@ -88,7 +88,7 @@ function seePhones() {
 }
 Link.on('hi', m => { if (!away() && (m.t === 0 || m.t === 1) && phones.size < 60) { phones.set(clip(m.by, 20), { t: m.t, name: clip(m.name, 14) || 'متسابق', at: Date.now() }); seePhones(); } });
 const digits = s => String(s).replace(/[٠-٩]/g, c => c.charCodeAt(0) - 1632).replace(/\D/g, '').slice(0, 6);
-function sendBuzz(o) { if (o) bz = { ...bz, ...o }; if (!away() && S) Link.send('buzz', { ...bz, names: S?.names || names }); }
+function sendBuzz(o) { if (o) bz = { ...bz, ...o }; if (!away() && (S || Net.solo)) Link.send('buzz', { ...bz, names: S?.names || names }); }
 Link.on('press', m => {
   if (!away() && bz.ask && m.k === bz.ask.k && (m.t === 0 || m.t === 1) && (m.num != null || m.hint)) return onNum?.(m);
   if (!away() && bz.open && m.k === bz.k && (m.t === 0 || m.t === 1)) onPress?.({ t: m.t, name: clip(m.name, 14), by: clip(m.by, 20) }); });
@@ -479,7 +479,9 @@ function home() {
     <div class="len" role="radiogroup" aria-label="طول اللعبة">${[[6, 'سريعة', '15 دقيقة تقريبًا'], [10, 'جلسة كاملة', '25 دقيقة تقريبًا']].map(([v, n, d]) => `<label><input type="radio" name="len" id="len${v}" value="${v}" ${store.get('len', 6) === v ? 'checked' : ''}><span><b>${n}</b> ${d}</span></label>`).join('')}</div>
     <button class="big">ولّعوا الشبّة</button></form>
     <div class="roles"><button class="aid role" id="behost">جهاز المقدم</button><button class="aid role" id="bephone">جوال متسابق</button></div></section>`, 'start');
-  seePhones(); $('#behost').onclick = host; $('#bephone').onclick = phone;
+  seePhones();
+  if (Net.solo) { Net.onChange(card); Net.stage().catch(() => {}); card(); }
+  $('#behost').onclick = host; $('#bephone').onclick = phone;
   $('#go').onsubmit = e => {
     e.preventDefault();
     [0, 1].forEach(t => names[t] = $('#n' + t).value.trim() || ['أهل السمر', 'أهل الغضا'][t]);
@@ -489,8 +491,22 @@ function home() {
 }
 
 function off() { run++; S = null; stop(); $('#quit').hidden = true; document.body.classList.remove('hosted'); badge(); }
-function host() { off(); Host.open(home); }
-function phone() { off(); Buzzer.open(home); }
+/* النسخة المستقلة: باركود الدخول على شاشة العرض */
+function card() {
+  const q = $('#qr'); if (!Net.solo || away() || !Net.up) { q.hidden = true; return; }
+  q.hidden = false; q.innerHTML = `<div>${Net.qr(Net.joinUrl())}</div><p>امسحوا وادخلوا من جوالاتكم<b dir="ltr">${Net.code}</b></p>`;
+}
+function hostCard() {
+  const u = Net.newHost(), q = $('#qr');
+  q.hidden = false; q.innerHTML = `<div>${Net.qr(u)}</div><p>باركود المقدم: امسحه بجهازك أنت. أول جهاز يفتحه يصير المقدم.</p><button class="aid" id="qrc">انسخ الرابط لكمبيوترك</button><button class="aid" id="qrx">رجوع لباركود المتسابقين</button>`;
+  $('#qrx').onclick = card;
+  $('#qrc').onclick = e => navigator.clipboard.writeText(u).then(() => e.target.textContent = 'انتسخ', () => prompt('انسخ الرابط', u));
+}
+function host() {
+  if (Net.solo && !Net.hash.get('host')) return Net.up ? hostCard() : undefined;
+  off(); Host.open(leave); }
+const leave = () => Net.solo ? location.replace(location.pathname) : home();
+function phone() { $('#qr').hidden = true; off(); Buzzer.open(leave); }
 
 $('#mute').onclick = e => { const m = e.target.getAttribute('aria-pressed') !== 'true'; e.target.setAttribute('aria-pressed', m); e.target.textContent = m ? 'الصوت مقفل' : 'الصوت شغّال'; Sound.mute(m); store.set('mute', m); };
 if (store.get('mute', false)) $('#mute').click();
@@ -499,6 +515,10 @@ $('#quit').onclick = e => { const b = e.target; if (b.dataset.sure) { delete b.d
 // الذكاء: يظهر فقط إذا كان متاح للمشاهد
 window.claude?.use?.('sample').then(s => { sample = s; }).catch(() => {});
 window.claude?.hot?.snapshot?.(() => (Host.on ? { host: 1 } : Buzzer.on ? { phone: 1 } : S && !S.over ? { S } : {}));
-const boot = d => { if (d?.host || location.hash === '#host') host(); else if (d?.phone || location.hash === '#buzzer') phone(); else if (d?.S) { S = d.S; match(); } else home(); };
+const boot = d => {
+  const j = Net.solo && Net.hash.get('join'), h = Net.solo && Net.hash.get('host');
+  if (j) { Net.join(j); return phone(); }
+  if (h) { const [c, k] = h.split('.'); Net.join(c, k); return host(); }
+  if (d?.host || location.hash === '#host') host(); else if (d?.phone || location.hash === '#buzzer') phone(); else if (d?.S) { S = d.S; match(); } else home(); };
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data);
 }

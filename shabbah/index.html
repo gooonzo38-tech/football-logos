@@ -5,13 +5,14 @@
 <title>شبّة: لعبة الجلسات</title>
 <meta name="claude:search" content="An Arabic (Saudi dialect) party game for two teams on one shared screen. Teams gather around a desert campfire and win logs by guessing proverbs and landmarks from illustrations, buzzing in on trivia, describing forbidden words and guessing numbers; the fire leans and turns the leading team's colour. Illustrated AlUla dusk scene in wine, coral and turquoise. A second device can open a private presenter screen with the answers and remote controls, and phones can act as buzzers. Also: trivia night, quiz board, Taboo-style game.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;800&family=Rakkas&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;800&family=Lalezar&family=Rakkas&display=swap">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div id="world" aria-hidden="true"><img id="camp" src="art/camp.jpg" alt=""><canvas id="fire"></canvas></div>
 <div id="shade"></div>
+<aside id="qr" hidden></aside>
 <main id="ui"></main>
 <div id="fly" aria-hidden="true"></div>
 <div id="curtain" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><b></b></div>
@@ -25,6 +26,7 @@
 <script src="bank.js"></script>
 <script src="sound.js"></script>
 <script src="fire.js"></script>
+<script src="net.js"></script>
 <script src="link.js"></script>
 <script src="host.js"></script>
 <script src="buzzer.js"></script>

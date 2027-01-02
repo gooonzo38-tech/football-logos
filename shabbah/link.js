@@ -20,13 +20,14 @@ const Link = (() => {
     r.onPeers(c => [...c.joined, ...c.updated].forEach(p => { if (!p.sameTab) for (const t of ['press', 'hi']) if (p.presence[t]) rx(t, p.presence[t]); }), gone);
     if (Object.keys(mine).length) r.presence(mine).catch(() => {});
   }).catch(() => {});
+  Net.on(rx);
   return {
     on(topic, f) { subs[topic].push(f); },
     // مرتبط بغرفة الصفحة؟ اللي يدخل برابط عام ما تربطه المنصة
-    get up() { return !!room && (room.connected?.() ?? true); },
+    get up() { return Net.solo ? Net.up : !!room && (room.connected?.() ?? true); },
     send(topic, data) {
       const m = { ...data, id: Math.random().toString(36).slice(2) };
-      bc?.postMessage({ topic, m });
+      bc?.postMessage({ topic, m }); Net.send(topic, m);
       if (topic === 'press' || topic === 'hi') { mine = { ...mine, [topic]: m }; room?.presence(mine).catch(() => {}); }
       else room?.emit(topic, m).catch(() => {});
     }

@@ -1,4 +1,4 @@
-:root{--disp:"thmanyah serif",Rakkas,Alexandria,serif;--text:"thmanyah sans",Alexandria,Tahoma,sans-serif;--wine:#3b0a1d;--deep:#22050f;--coral:#ee4435;--teal:#0f9c9b;--sand:#f5c983;--pale:#ffe9c4;--ink:#25060f;
+:root{--disp:"thmanyah serif",Lalezar,Rakkas,Alexandria,serif;--text:"thmanyah sans",Alexandria,Tahoma,sans-serif;--wine:#3b0a1d;--deep:#22050f;--coral:#ee4435;--teal:#0f9c9b;--sand:#f5c983;--pale:#ffe9c4;--ink:#25060f;
 --sadu:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='24'%3E%3Crect width='48' height='24' fill='%2322050f'/%3E%3Cpath d='M0 24 12 4l12 20zM24 24 36 4l12 20z' fill='%23ee4435'/%3E%3Cpath d='M6 24l6-10 6 10zM30 24l6-10 6 10z' fill='%23f5c983'/%3E%3Cpath d='M12 0h24L24 14z' fill='%230f9c9b'/%3E%3Cpath d='M19 0h10l-5 6z' fill='%23ffe9c4'/%3E%3C/svg%3E")}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -187,3 +187,11 @@ body[data-view=hub] .team{opacity:.55}body[data-view=hub] .team.on{opacity:1;bor
 #curtain b small{font-size:.3em;border-radius:8px;padding:.35em .9em;color:#fff;margin-top:.3em}#curtain b{align-content:center}#curtain small.t0{background:#d32f22}#curtain small.t1{background:#0b7f80}
 .dome.mine.t0{background:#d32f22}.dome.mine.t1{background:#0b7f80}
 @media(max-width:620px){.card header h2{grid-column:1;grid-row:2;text-align:start}.card header #time{grid-column:2;grid-row:2}}
+
+/* باركود الدخول (النسخة المستقلة) */
+#qr{position:fixed;z-index:2;inset-inline-end:16px;bottom:16px;width:190px;background:var(--pale);color:var(--ink);border-radius:12px;padding:10px;text-align:center;font-weight:600;font-size:15px;line-height:1.45}
+#qr svg{display:block;width:100%;height:auto}#qr p{margin:6px 0 0}#qr b{display:block;font:400 30px/1.2 var(--disp);letter-spacing:.06em}#qr .aid{background:var(--wine);margin-top:8px}
+body:not([data-view=start],[data-view=hub]) #qr{display:none}body[data-view=hub] #qr{width:128px;font-size:0}body[data-view=hub] #qr b{font-size:22px}
+@media(max-width:900px){#qr{inset-inline:12px;bottom:12px;width:auto;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}#qr svg{width:96px}#qr p{margin:0}body[data-view=hub] #qr{display:none}body[data-view=start] #ui{padding-bottom:150px}}
+#qr[hidden]{display:none}
+.home h1,#curtain b{font-family:"thmanyah serif",Rakkas,serif}

@@ -15,7 +15,7 @@ const Buzzer = (() => {
     if (!me) {
       const old = ui.querySelector('#who')?.value ?? load()?.name ?? '';
       ui.className = 'phone';
-      ui.innerHTML = `<section class="card join"><h2>جوال المتسابق</h2><label>اسمك<input id="who" maxlength="14" autocomplete="off" value="${esc(old)}" placeholder="مثلًا: فهد"></label><p class="ask">اختر فريقك</p><div class="two">${[1, 0].map(t => `<button class="big pick t${t}" data-t="${t}">${esc(names[t])}</button>`).join('')}</div><button class="aid" data-back>رجوع للعبة</button></section>`;
+      ui.innerHTML = `<section class="card join"><h2>جوال المتسابق</h2>${Net.solo && !Net.code ? '<label>رقم اللعبة (مكتوب على الشاشة الكبيرة)<input id="code" inputmode="numeric" maxlength="6" autocomplete="off" dir="ltr"></label>' : ''}<label>اسمك<input id="who" maxlength="14" autocomplete="off" value="${esc(old)}" placeholder="مثلًا: فهد"></label><p class="ask">اختر فريقك</p><div class="two">${[1, 0].map(t => `<button class="big pick t${t}" data-t="${t}">${esc(names[t])}</button>`).join('')}</div><button class="aid" data-back>رجوع للعبة</button></section>`;
       return;
     }
     const q = st?.ask;
@@ -29,7 +29,7 @@ const Buzzer = (() => {
     const w = st?.win, mineWin = w?.by === key, live = st?.open && st.k !== sent;
     const [cls, big, small] = !st ? (Link.up ? ['off', 'أنت معنا!', 'تأكد إن اسمك طلع على الشاشة الكبيرة، وانتظر البداية.']
       : Date.now() - since < 12000 ? ['off', 'نربط جوالك…', '']
-      : ['off', 'جوالك ما ارتبط', 'سجّل دخولك في Claude، واطلب من صاحب اللعبة يدعوك بإيميلك من زر المشاركة. الرابط العام يفتح اللعبة بس ما يربط الجوالات.'])
+      : ['off', 'جوالك ما ارتبط', Net.solo ? 'تأكد إن اللعبة مفتوحة على الشاشة الكبيرة ورقمها صحيح. نحاول من جديد…' : 'سجّل دخولك في Claude، واطلب من صاحب اللعبة يدعوك بإيميلك من زر المشاركة. الرابط العام يفتح اللعبة بس ما يربط الجوالات.'])
       : q ? ['off', 'شوفوا الشاشة', 'أرقامكم بتطلع على الشريط']
       : mineWin ? ['win', 'أنت الأول!', 'جاوب بسرعة'] : w ? ['off', w.t === me.t ? 'الدور على فريقكم' : 'الدور عليهم', w.name ? `${w.name} ضغط أول` : '']
       : live ? ['live', 'اضغط!', 'أول من يضغط يجاوب'] : st.open ? ['off', 'وصلت ضغطتك…', ''] : st.turn === me.t ? ['mine', 'دوركم!', 'شوفوا الشاشة وجاوبوا'] : st.turn != null ? ['off', `الدور على ${names[st.turn]}`, 'استنوا دوركم'] : ['off', 'استعد', 'الزر يشتغل مع السؤال في «سباق الزر»'];
@@ -37,6 +37,7 @@ const Buzzer = (() => {
     ui.innerHTML = `<div class="ph"><span class="tag t${me.t}">${esc(names[me.t])}</span><b>${esc(me.name)}</b><button class="aid" data-change>غيّر</button></div>
       <button class="dome t${me.t} ${cls}" ${cls === 'live' ? '' : 'aria-disabled="true"'}><strong>${esc(big)}</strong><small>${esc(small)}</small></button>`;
   }
+  Net.onChange(() => { if (on && me) { hi(); draw(); } });
   const hi = () => { if (on && me) Link.send('hi', { t: me.t, name: me.name, by: key }); if (on && me && !st) draw(); };
   setInterval(hi, 4000);
   function press() {
@@ -48,7 +49,9 @@ const Buzzer = (() => {
   ui.addEventListener('click', e => {
     if (!on) return;
     const b = e.target.closest('button'); if (!b) return;
-    if (b.matches('.pick')) { me = { name: ui.querySelector('#who').value.trim() || 'متسابق', t: +b.dataset.t }; save(); since = Date.now(); Sound.start(); draw(); hi(); }
+    if (b.matches('.pick')) {
+      const c = ui.querySelector('#code');
+      if (c) { const v = c.value.replace(/[٠-٩]/g, x => x.charCodeAt(0) - 1632).replace(/\D/g, ''); if (v.length !== 6) return c.focus(); Net.join(v); } me = { name: ui.querySelector('#who').value.trim() || 'متسابق', t: +b.dataset.t }; save(); since = Date.now(); Sound.start(); draw(); hi(); }
     else if ('change' in b.dataset) { me = null; draw(); }
     else if ('hint' in b.dataset) { b.disabled = true; Link.send('press', { k: st.ask.k, t: me.t, hint: 1, by: key }); }
     else if ('back' in b.dataset) { on = false; leave(); }

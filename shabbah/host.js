@@ -8,7 +8,7 @@ const Host = (() => {
 
   function open(back) {
     on = true; st = null; sig = ''; leave = back;
-    document.body.dataset.view = 'host'; ui.className = 'host'; draw(); Link.send('host', { do: 'hi' });
+    document.body.dataset.view = 'host'; ui.className = 'host'; draw(); if (Net.solo) Net.onChange(() => on && !st && draw()); Link.send('host', { do: 'hi' });
   }
   function close() { on = false; Link.send('host', { do: 'bye', sid: st?.sid }); leave(); }
 
@@ -36,7 +36,7 @@ const Host = (() => {
 
   function draw() {
     if (!st) {
-      ui.innerHTML = `<section class="card wait"><h2>شاشة المقدم</h2><p class="ask wide">افتح نفس رابط اللعبة على الشاشة الكبيرة، بنفس حسابك. أول ما تفتح هناك ترتبط هنا لحالها.</p><p class="q">ننتظر شاشة العرض…</p><div class="two one"><button class="big alt" data-go="close">رجوع لشاشة العرض</button></div></section>`;
+      ui.innerHTML = `<section class="card wait"><h2>شاشة المقدم</h2><p class="ask wide">${Net.denied ? 'هذا الرابط مستخدم على جهاز ثاني أو انتهى. اضغط «جهاز المقدم» على الشاشة الكبيرة وافتح الرابط الجديد.' : Net.solo ? 'نربطك بالشاشة الكبيرة. خل اللعبة مفتوحة عليها.' : 'افتح نفس رابط اللعبة على الشاشة الكبيرة، بنفس حسابك. أول ما تفتح هناك ترتبط هنا لحالها.'}</p><p class="q">ننتظر شاشة العرض…</p><div class="two one"><button class="big alt" data-go="close">رجوع لشاشة العرض</button></div></section>`;
       return;
     }
     const { x = {}, btn = [], inp = [], names, score, time } = st;
