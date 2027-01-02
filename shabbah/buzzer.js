@@ -32,7 +32,7 @@ const Buzzer = (() => {
       : ['off', 'جوالك ما ارتبط', 'سجّل دخولك في Claude، واطلب من صاحب اللعبة يدعوك بإيميلك من زر المشاركة. الرابط العام يفتح اللعبة بس ما يربط الجوالات.'])
       : q ? ['off', 'شوفوا الشاشة', 'أرقامكم بتطلع على الشريط']
       : mineWin ? ['win', 'أنت الأول!', 'جاوب بسرعة'] : w ? ['off', w.t === me.t ? 'الدور على فريقكم' : 'الدور عليهم', w.name ? `${w.name} ضغط أول` : '']
-      : live ? ['live', 'اضغط!', 'أول من يضغط يجاوب'] : st.open ? ['off', 'وصلت ضغطتك…', ''] : ['off', 'استعد', 'الزر يشتغل مع السؤال في «سباق الزر»'];
+      : live ? ['live', 'اضغط!', 'أول من يضغط يجاوب'] : st.open ? ['off', 'وصلت ضغطتك…', ''] : st.turn === me.t ? ['mine', 'دوركم!', 'شوفوا الشاشة وجاوبوا'] : st.turn != null ? ['off', `الدور على ${names[st.turn]}`, 'استنوا دوركم'] : ['off', 'استعد', 'الزر يشتغل مع السؤال في «سباق الزر»'];
     ui.className = 'phone';
     ui.innerHTML = `<div class="ph"><span class="tag t${me.t}">${esc(names[me.t])}</span><b>${esc(me.name)}</b><button class="aid" data-change>غيّر</button></div>
       <button class="dome t${me.t} ${cls}" ${cls === 'live' ? '' : 'aria-disabled="true"'}><strong>${esc(big)}</strong><small>${esc(small)}</small></button>`;

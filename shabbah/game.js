@@ -33,10 +33,17 @@ const byId = id => $$('button,input', ui).find(el => ids.get(el) === id);
 const clip = (s, n = 110) => s == null ? undefined : String(s).replace(/\s+/g, ' ').trim().slice(0, n);
 // اللي يشوفه المقدم فقط: q السؤال، a الجواب، hint، note، cue وش يسوي، bad الممنوعات
 function tell(o) { Object.assign(X, o); push(); }
-function push() { if (!due) due = setTimeout(() => { due = 0; if (!away() && heard) Link.send('stage', state()); }, 50); }
+// مين عليه الدور الحين: 0 أو 1، أو null إذا الفريقين مع بعض أو ما فيه لعب
+const turnOf = () => !S || S.over ? null : $('header .tag.t0', ui) ? 0 : $('header .tag.t1', ui) ? 1 : $('header .tag.both', ui) ? null : S.turn;
+function showTurn() {
+  const t = /^(play|hub)/.test(document.body.dataset.view) ? turnOf() : null;
+  document.body.dataset.turn = t ?? '';
+  if (bz.turn !== t) sendBuzz({ turn: t });
+}
+function push() { if (!due) due = setTimeout(() => { due = 0; if (!away()) showTurn(); if (!away() && heard) Link.send('stage', state()); }, 50); }
 function state() {
   const label = b => b.matches('.flag') ? $('strong', b).textContent : b.matches('.opt') ? $('span', b).textContent : b.getAttribute('aria-label') || [...b.childNodes].map(c => c.textContent.trim()).filter(Boolean).join('، ');
-  const who = $('header .tag.t0', ui) ? 0 : $('header .tag.t1', ui) ? 1 : $('header .tag.both', ui) || !S || S.over ? null : S.turn;
+  const who = turnOf();
   return {
     sid, title: clip($('.card h2, .turn h2, .result h2, .end h1', ui)?.innerText || 'شبّة', 70), t: who, names: S?.names || names,
     score: S?.score, n: S?.n, total: S?.total, snd: Sound.on,
@@ -68,7 +75,7 @@ $('#live').onclick = () => { document.body.classList.remove('hosted'); badge(); 
 setInterval(() => { badge(); push(); sendBuzz(); seePhones(); }, 3000);
 // زر السرعة: k رقم السؤال، open مفتوح للضغط، win مين ضغط أول
 // ask: سؤال «الأقرب»، done مين ثبّت رقمه، hint هنت كل فريق
-let bz = { k: '', open: false, win: null, ask: null }, onPress = null, onNum = null;
+let bz = { k: '', open: false, win: null, ask: null, turn: null }, onPress = null, onNum = null;
 // جوالات كل فريق المتصلة الحين: إذا موجودة نخفي خانة الكتابة من شاشة العرض
 const phones = new Map();
 function seePhones() {
@@ -109,11 +116,11 @@ function countdown(sec, done) {
   }, 100);
 }
 const click = (sel, r = ui) => new Promise(res => $$(sel, r).forEach(b => b.onclick = () => { Sound.play('tap'); res(b); }));
-const tag = t => `<span class="tag t${t}">${esc(S.names[t])}</span>`;
-const head = (title, t) => `<header>${t == null ? '<span class="tag both">الفريقين</span>' : tag(t)}<h2>${title}</h2><div id="time"></div></header>`;
+const tag = t => `<div class="tag t${t}">الدور على ${esc(S.names[t])}</div>`;
+const head = (title, t) => `<header>${t == null ? '<div class="tag both">الفريقين مع بعض</div>' : tag(t)}<h2>${title}</h2><div id="time"></div></header>`;
 
-async function curtain(title) {
-  const k = $('#curtain'); $('b', k).textContent = title;
+async function curtain(title, t) {
+  const k = $('#curtain'); $('b', k).innerHTML = title + (t == null ? '' : `<small class="t${t}">${esc(S.names[t])}</small>`);
   k.className = 'in'; Sound.play('whoosh');
   await wait(still ? 500 : 1150);
   return () => { k.className = 'out'; setTimeout(() => k.className = '', 520); };
@@ -412,7 +419,7 @@ async function match() {
   $('#quit').hidden = false; heat();
   while (S.n < S.total) {
     const t = S.turn, { g, dbl, wind } = await hub(); if (!alive()) return;
-    let open = await curtain(GAMES[g].name); if (!alive()) return open();
+    let open = await curtain(GAMES[g].name, g === 'buzz' || g === 'near' ? null : t); if (!alive()) return open();
     const p = PLAY[g](t); open();
     const r = await p; if (!alive()) return;
     if (!r) { if (dbl) S.aid[t].dbl = 1; continue; }
