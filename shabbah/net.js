@@ -60,13 +60,13 @@ const Net = (() => {
     if (!solo) return;
     code = String(to).replace(/\D/g, ''); key = k || ''; up = false; hub = null; missing = blocked = false; Net.denied = false;
     while (!window.Peer) { try { await script('vendor/peerjs.min.js'); } catch { await new Promise(r => setTimeout(r, 2000)); } }
-    peer?.destroy?.();
+    const old = peer; peer = null; old?.destroy?.();
     dial();
   }
   function dial() {
     const me = mem('me', rand(16)); let dead = false;
     const p = peer = new Peer(opts());
-    const again = () => { if (dead) return; dead = true; up = false; hub = null; p.destroy(); change(); if (p === peer) setTimeout(dial, 2000); };
+    const again = () => { if (dead) return; dead = true; clearTimeout(late); p.destroy(); if (p !== peer) return; up = false; hub = null; change(); setTimeout(() => { if (p === peer) dial(); }, 2000); };
     let ringing = false; const late = setTimeout(() => { blocked = ringing; again(); }, 15000);
     p.on('open', () => {
       ringing = true;
@@ -78,7 +78,7 @@ const Net = (() => {
     p.on('error', e => { clearTimeout(late); missing = e.type === 'peer-unavailable'; again(); });
   }
   // الجوال يقطع الاتصال لما تنطفي شاشته: نرجع نتصل أول ما يفتح
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && hub && !hub.open) { hub = null; peer.destroy(); dial(); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && hub && !hub.open) { const old = peer; peer = null; hub = null; old.destroy(); dial(); } });
 
   return {
     solo, hash, stage, join, newHost, denied: false,
