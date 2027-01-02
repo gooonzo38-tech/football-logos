@@ -1,3 +1,16 @@
+// رقم النسخة: زِده مع كل تعديل يغيّر الرسائل بين الأجهزة، فالجهاز القديم يتحدّث لحاله
+const VER = 5;
+const Fresh = {
+  // نحدّث الصفحة مرة وحدة بس لكل نسخة، عشان ما تدخل في دوامة
+  reload(v) {
+    try { if (+sessionStorage.getItem('shabbah.ver') >= v) return false; sessionStorage.setItem('shabbah.ver', v); } catch { return false; }
+    location.reload(); return true;
+  },
+  // شاشة العرض تسأل الموقع: فيه نسخة أجدد؟
+  async check() {
+    try { const v = +(await (await fetch('link.js', { cache: 'no-store' })).text()).match(/VER = (\d+)/)[1]; return v > VER ? v : 0; } catch { return 0; }
+  }
+};
 // الربط بين شاشة العرض وشاشة المقدم وجوالات المتسابقين.
 // stage/host: أجوبة وأوامر، ونقبلها فقط من نفس الحساب، فالمتسابق ما تظهر له ولا يقدر يتحكم.
 // buzz: حالة الزر لكل الموجودين. press: ضغطة المتسابق (ترسل كـpresence لأنها متاحة لأي مشاهد).
@@ -26,7 +39,7 @@ const Link = (() => {
     // مرتبط بغرفة الصفحة؟ اللي يدخل برابط عام ما تربطه المنصة
     get up() { return Net.solo ? Net.up : !!room && (room.connected?.() ?? true); },
     send(topic, data) {
-      const m = { ...data, id: Math.random().toString(36).slice(2) };
+      const m = { ...data, v: VER, id: Math.random().toString(36).slice(2) };
       bc?.postMessage({ topic, m }); Net.send(topic, m);
       if (topic === 'press' || topic === 'hi') { mine = { ...mine, [topic]: m }; room?.presence(mine).catch(() => {}); }
       else room?.emit(topic, m).catch(() => {});

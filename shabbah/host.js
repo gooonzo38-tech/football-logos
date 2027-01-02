@@ -16,6 +16,7 @@ const Host = (() => {
   Link.on('stage', m => {
     if (!on) return;
     if (st && m.sid !== st.sid && Date.now() - at < 9000 && (st.score || !m.score)) return; // نفضّل الشاشة اللي فيها لعبة شغّالة
+    if (Net.solo && m.v > VER && Fresh.reload(m.v)) return;
     const fresh = !st; st = m; at = Date.now();
     const { time, id, inp, see, ...rest } = m, s = JSON.stringify([rest, see?.p, inp?.map(i => i.r), !!time, time?.p]);
     if (fresh || s !== sig) { sig = s; draw(); }
@@ -47,6 +48,7 @@ const Host = (() => {
     ui.innerHTML = `
       <div class="hbar"><div><h2>${esc(st.title)}</h2><p>${score ? `الجولة ${Math.min(st.n + 1, st.total)} من ${st.total}` : 'قبل البداية'}${st.t != null ? `، الدور على <b class="tag t${st.t}">${esc(names[st.t])}</b>` : ''}</p></div>
         ${time ? `<div class="hclock"><output id="htime"></output><button class="aid" data-go="pause">${time.p ? 'كمّل الوقت' : 'وقّف الوقت'}</button><button class="aid" data-go="more">+10 ثواني</button><button class="aid" data-go="out">انتهى الوقت</button></div>` : ''}</div>
+      ${st.v >= VER ? '' : '<p class="warn">الشاشة الكبيرة على نسخة قديمة. حدّث صفحتها.</p>'}
       ${st.snd ? '' : '<p class="warn">الصوت مقفل على شاشة العرض. اضغط عليها مرة وحدة عشان يشتغل.</p>'}
       <div class="hmain ${sheet ? '' : 'solo'}">
         ${sheet ? `<section class="secret">${x.a != null ? `<p>الجواب</p><strong>${esc(x.a)}</strong>` : ''}${x.bad ? `<p>ممنوع يقول</p><ul>${x.bad.map(b => `<li>${esc(b)}</li>`).join('')}</ul>` : ''}

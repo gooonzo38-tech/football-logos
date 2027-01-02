@@ -6,8 +6,17 @@ const Buzzer = (() => {
   const load = () => { try { return JSON.parse(localStorage.getItem('shabbah.me')); } catch { return null; } };
   const save = () => { try { localStorage.setItem('shabbah.me', JSON.stringify(me)); } catch { /* بدون تخزين */ } };
 
-  function open(back) { on = true; leave = back; me = null; sent = ''; document.body.dataset.view = 'phone'; draw(); }
-  Link.on('buzz', m => { if (!on) return; const { id, ...rest } = m, s = JSON.stringify(me ? { ...rest, see: m.see && { ...m.see, m: 0 } } : m.names); st = m; at = Date.now(); if (s !== sig) { sig = s; draw(); } else if (me) picture(m.see); });
+  function open(back) { on = true; leave = back; me = null; sent = ''; document.body.dataset.view = 'phone';
+    try { me = JSON.parse(sessionStorage.getItem('shabbah.again')); sessionStorage.removeItem('shabbah.again'); } catch { me = null; }
+    draw(); }
+  // الشاشة الكبيرة أجدد من هالجوال: نحدّثه ونرجّعه لفريقه بدون ما يسوي شي
+  function renew(v) {
+    if (!Net.solo || !Net.code || !(v > VER)) return;
+    try { if (me) sessionStorage.setItem('shabbah.again', JSON.stringify(me)); } catch { return; }
+    history.replaceState(null, '', '#join=' + Net.code);
+    if (!Fresh.reload(v)) try { sessionStorage.removeItem('shabbah.again'); } catch { /* بدون تخزين */ }
+  }
+  Link.on('buzz', m => { if (!on) return; if (!m.ask) renew(m.v); const { id, ...rest } = m, s = JSON.stringify(me ? { ...rest, see: m.see && { ...m.see, m: 0 } } : m.names); st = m; at = Date.now(); if (s !== sig) { sig = s; draw(); } else if (me) picture(m.see); });
   setInterval(() => { if (on && st && Date.now() - at > 12000) { st = null; sig = ''; if (me) draw(); } }, 2000);
 
   const picture = Pic();
@@ -27,8 +36,10 @@ const Buzzer = (() => {
       if (same) ui.querySelector('#pnum').focus();
       return;
     }
-    const w = st?.win, mineWin = w?.by === key, live = st?.open && st.k !== sent, s = st?.see?.c ? st.see : null, o = s?.o || [], a = s?.a || [];
-    const can = st?.turn === me.t && (!w?.by || mineWin), pickIt = o.some(x => !x[2]);
+    const w = st?.win, mineWin = w?.by === key, live = st?.open && st.k !== sent, s = st?.see?.c ? st.see : null, a = s?.a || [], old = !!st && !(st.v >= VER);
+    // شاشة قديمة ترسل [النص، مقفل] بدون رقم الزر: نعرض النص على الأقل
+    const o = (s?.o || []).map(x => typeof x[0] === 'string' ? [0, x[0], x[1]] : x);
+    const can = st?.turn === me.t && (!w?.by || mineWin), pickIt = o.some(x => x[0] && !x[2]);
     const [cls, big, small] = !st ? (Link.up ? ['off', 'أنت معنا!', 'تأكد إن اسمك طلع على الشاشة الكبيرة، وانتظر البداية.']
       : Date.now() - since < 12000 ? ['off', 'نربط جوالك…', '']
       : ['off', 'جوالك ما ارتبط', Net.solo ? 'تأكد إن اللعبة مفتوحة على الشاشة الكبيرة ورقمها صحيح. نحاول من جديد…' : 'سجّل دخولك في Claude، واطلب من صاحب اللعبة يدعوك بإيميلك من زر المشاركة. الرابط العام يفتح اللعبة بس ما يربط الجوالات.'])
@@ -36,10 +47,10 @@ const Buzzer = (() => {
       : mineWin ? ['win', 'أنت الأول!', pickIt ? 'اضغط جوابك بسرعة' : 'جاوب بسرعة'] : w ? ['off', w.t === me.t ? 'الدور على فريقكم' : 'الدور عليهم', w.name ? `${w.name} ضغط أول` : can && pickIt ? 'اضغطوا الجواب' : '']
       : live ? ['live', 'اضغط!', 'أول من يضغط يجاوب'] : st.open ? ['off', 'وصلت ضغطتك…', ''] : st.turn === me.t ? ['mine', 'دوركم!', pickIt ? 'أول ضغطة تنحسب' : a.length ? 'أول ضغطة تنحسب' : s?.p && !o.length ? 'قولوا الجواب بصوت عالي' : 'شوفوا الشاشة وجاوبوا'] : st.turn != null ? ['off', `الدور على ${names[st.turn]}`, 'استنوا دوركم'] : ['off', 'استعد', 'الزر يشتغل مع السؤال في «سباق الزر»'];
     ui.className = 'phone';
-    ui.innerHTML = `<div class="ph"><span class="tag t${me.t}">${esc(names[me.t])}</span><b>${esc(me.name)}</b><button class="aid" data-change>غيّر</button></div><div class="pm">${s ? `<section class="pq"><small>${esc(s.c)}</small>${s.q ? `<p>${esc(s.q)}</p>` : ''}</section>` : ''}<section class="pc">
+    ui.innerHTML = `<div class="ph"><span class="tag t${me.t}">${esc(names[me.t])}</span><b>${esc(me.name)}</b><button class="aid" data-change>غيّر</button></div>${old ? '<p class="warn">الشاشة الكبيرة على نسخة قديمة. حدّثوا صفحتها عشان تجاوبون من الجوال.</p>' : ''}<div class="pm">${s ? `<section class="pq"><small>${esc(s.c)}</small>${s.q ? `<p>${esc(s.q)}</p>` : ''}</section>` : ''}<section class="pc">
       <button class="dome t${me.t} ${cls}${s?.p || o.length || a.length ? ' mini' : ''}" ${cls === 'live' ? '' : 'aria-disabled="true"'}><strong>${esc(big)}</strong><small>${esc(small)}</small></button>
       ${a.length ? `<div class="pa">${a.map(([r, x, y, now]) => `<button class="big${now ? ' now' : ''}" data-r="${r}" ${can ? '' : 'disabled'}>${esc(x)}<small>${esc(y)}</small></button>`).join('')}</div>` : ''}
-      ${o.length ? `<div class="po${can ? '' : ' wait'}">${o.map(([r, x, k]) => `<button class="opt ${['', '', 'yes', 'no'][k] || ''}${k === 1 ? 'x' : ''}" data-r="${r}" ${can && !k ? '' : 'disabled'}><span>${esc(x)}</span></button>`).join('')}</div>` : ''}</section></div>`;
+      ${o.length ? `<div class="po${can ? '' : ' wait'}">${o.map(([r, x, k]) => `<button class="opt ${['', '', 'yes', 'no'][k] || ''}${k === 1 ? 'x' : ''}" data-r="${r}" ${can && r && !k ? '' : 'disabled'}><span>${esc(x)}</span></button>`).join('')}</div>` : ''}</section></div>`;
     picture(s, el => ui.querySelector('.pq small')?.after(el));
   }
   Net.onChange(() => { if (on && me) { hi(); draw(); } });
@@ -56,11 +67,12 @@ const Buzzer = (() => {
     b.dataset.hit = 1; b.classList.add('hit'); setTimeout(() => { delete b.dataset.hit; b.classList.remove('hit'); }, 1500);
     Link.send('press', { r: +b.dataset.r, t: me.t, by: key }); navigator.vibrate?.(40); Sound.start(); Sound.play('tap');
   }
-  ui.addEventListener('pointerdown', e => { if (!on) return; if (e.target.closest('.dome')) press(); const b = me && e.target.closest('.now'); if (b) choose(b); });
+  let down = 0;
+  ui.addEventListener('pointerdown', e => { if (!on) return; down = +e.target.closest('[data-r]')?.dataset.r || 0; if (e.target.closest('.dome')) press(); const b = me && e.target.closest('.now'); if (b) choose(b); });
   ui.addEventListener('click', e => {
     if (!on) return;
     const b = e.target.closest('button'); if (!b) return;
-    if (me && b.dataset.r) return choose(b);
+    if (me && b.dataset.r) return e.detail && +b.dataset.r !== down ? undefined : choose(b);
     if (b.matches('.pick')) {
       const c = ui.querySelector('#code');
       if (c) { const v = c.value.replace(/[٠-٩]/g, x => x.charCodeAt(0) - 1632).replace(/\D/g, ''); if (v.length !== 6) return c.focus(); Net.join(v); } me = { name: ui.querySelector('#who').value.trim() || 'متسابق', t: +b.dataset.t }; save(); since = Date.now(); Sound.start(); draw(); hi(); }
