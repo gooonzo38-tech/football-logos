@@ -25,7 +25,7 @@ const Buzzer = (() => {
     if (!me) {
       const old = ui.querySelector('#who')?.value ?? load()?.name ?? '';
       ui.className = 'phone';
-      ui.innerHTML = `<section class="card join"><h2>جوال المتسابق</h2>${Net.solo && !Net.code ? '<label>رقم اللعبة (مكتوب على الشاشة الكبيرة)<input id="code" inputmode="numeric" maxlength="6" autocomplete="off" dir="ltr"></label>' : ''}<label>اسمك<input id="who" maxlength="14" autocomplete="off" value="${esc(old)}" placeholder="مثلًا: فهد"></label><p class="ask">اختر فريقك</p><div class="two">${[1, 0].map(t => `<button class="big pick t${t}" data-t="${t}">${esc(names[t])}</button>`).join('')}</div><button class="aid" data-back>رجوع للعبة</button></section>`;
+      ui.innerHTML = `<section class="card join"><h2>جوال المتسابق</h2>${Net.solo && !Net.up ? `<label>رقم الجلسة (مكتوب على الشاشة الكبيرة)<input id="code" class="codein" inputmode="numeric" maxlength="7" autocomplete="off" dir="ltr" placeholder="000 000" value="${esc(ui.querySelector('#code')?.value || Net.code)}"></label>` : ''}<label>اسمك<input id="who" maxlength="14" autocomplete="off" value="${esc(old)}" placeholder="مثلًا: فهد"></label><p class="ask">اختر فريقك</p><div class="two">${[1, 0].map(t => `<button class="big pick t${t}" data-t="${t}">${esc(names[t])}</button>`).join('')}</div>${Net.solo ? '<div class="roles"><button class="aid" data-host>أنا المقدم</button><button class="aid" data-back>هذي الشاشة الكبيرة</button></div>' : '<button class="aid" data-back>رجوع للعبة</button>'}</section>`;
       return;
     }
     const q = st?.ask;
@@ -41,6 +41,8 @@ const Buzzer = (() => {
     const o = (s?.o || []).map(x => typeof x[0] === 'string' ? [0, x[0], x[1]] : x);
     const can = st?.turn === me.t && (!w?.by || mineWin), pickIt = o.some(x => x[0] && !x[2]);
     const [cls, big, small] = !st ? (Link.up ? ['off', 'أنت معنا!', 'تأكد إن اسمك طلع على الشاشة الكبيرة، وانتظر البداية.']
+      : Net.missing ? ['off', 'ما لقينا الجلسة', `ما فيه جلسة شغّالة برقم ${Net.code}. اضغط «غيّر» وتأكد من الرقم على الشاشة الكبيرة.`]
+      : Net.blocked ? ['off', 'الشبكة تمنع الربط', 'خلوا الجوال والشاشة الكبيرة على نفس الواي فاي. نحاول من جديد…']
       : Date.now() - since < 12000 ? ['off', 'نربط جوالك…', '']
       : ['off', 'جوالك ما ارتبط', Net.solo ? 'تأكد إن اللعبة مفتوحة على الشاشة الكبيرة ورقمها صحيح. نحاول من جديد…' : 'سجّل دخولك في Claude، واطلب من صاحب اللعبة يدعوك بإيميلك من زر المشاركة. الرابط العام يفتح اللعبة بس ما يربط الجوالات.'])
       : q ? ['off', 'شوفوا الشاشة', 'أرقامكم بتطلع على الشريط']
@@ -75,9 +77,13 @@ const Buzzer = (() => {
     if (me && b.dataset.r) return e.detail && +b.dataset.r !== down ? undefined : choose(b);
     if (b.matches('.pick')) {
       const c = ui.querySelector('#code');
-      if (c) { const v = c.value.replace(/[٠-٩]/g, x => x.charCodeAt(0) - 1632).replace(/\D/g, ''); if (v.length !== 6) return c.focus(); Net.join(v); } me = { name: ui.querySelector('#who').value.trim() || 'متسابق', t: +b.dataset.t }; save(); since = Date.now(); Sound.start(); draw(); hi(); }
+      if (c) { const v = c.value.replace(/[٠-٩]/g, x => x.charCodeAt(0) - 1632).replace(/\D/g, ''); if (v.length !== 6) { c.classList.add('no'); return c.focus(); } if (v !== Net.code) Net.join(v); history.replaceState(null, '', '#join=' + v); } me = { name: ui.querySelector('#who').value.trim() || 'متسابق', t: +b.dataset.t }; save(); since = Date.now(); Sound.start(); draw(); hi(); }
     else if ('change' in b.dataset) { me = null; draw(); }
     else if ('hint' in b.dataset) { b.disabled = true; Link.send('press', { k: st.ask.k, t: me.t, hint: 1, by: key }); }
+    else if ('host' in b.dataset) {
+      const num = ui.querySelector('#code')?.value || Net.code || '';
+      ui.innerHTML = `<form class="card join" id="hostin"><h2>دخول المقدم</h2><p class="ask">اضغطوا «جهاز المقدم» على الشاشة الكبيرة، ويطلع لك الرقمين.</p><label>رقم الجلسة<input id="code" class="codein" inputmode="numeric" maxlength="7" autocomplete="off" dir="ltr" placeholder="000 000" value="${esc(num)}"></label><label>رقم المقدم<input id="pin" class="codein" inputmode="numeric" maxlength="4" autocomplete="off" dir="ltr" placeholder="0000"></label><button class="big">ادخل</button><button type="button" class="aid" data-change>رجوع</button></form>`;
+    }
     else if ('back' in b.dataset) { on = false; leave(); }
     else if (b.matches('.dome')) press();
   });
@@ -85,6 +91,12 @@ const Buzzer = (() => {
   ui.addEventListener('submit', e => {
     if (!on) return;
     e.preventDefault();
+    if (e.target.id === 'hostin') {
+      const d = id => ui.querySelector(id).value.replace(/[٠-٩]/g, x => x.charCodeAt(0) - 1632).replace(/\D/g, ''), c = d('#code'), k = d('#pin');
+      if (c.length !== 6) return ui.querySelector('#code').focus();
+      if (k.length !== 4) return ui.querySelector('#pin').focus();
+      history.replaceState(null, '', `#host=${c}.${k}`); return location.reload();
+    }
     const v = ui.querySelector('#pnum')?.value.trim();
     if (!v || !st?.ask) return;
     sent = st.ask.k; Link.send('press', { k: sent, t: me.t, num: v, by: key }); draw();

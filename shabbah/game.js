@@ -517,7 +517,7 @@ function home() {
     <button class="big">ولّعوا الشبّة</button></form>
     <div class="roles"><button class="aid role" id="behost">جهاز المقدم</button><button class="aid role" id="bephone">جوال متسابق</button></div></section>`, 'start');
   seePhones();
-  if (Net.solo) { Net.onChange(card); Net.stage().catch(() => {}); card(); }
+  if (Net.solo) { Net.onChange(() => { if (!hostcard || Net.hosted) card(); }); Net.stage().catch(() => {}); card(); }
   $('#behost').onclick = host; $('#bephone').onclick = phone; renew();
   $('#go').onsubmit = e => {
     e.preventDefault();
@@ -529,21 +529,28 @@ function home() {
 
 function off() { run++; S = null; stop(); $('#quit').hidden = true; document.body.classList.remove('hosted'); badge(); }
 /* النسخة المستقلة: باركود الدخول على شاشة العرض */
+const spaced = c => c.slice(0, 3) + ' ' + c.slice(3);
 function card() {
-  const q = $('#qr'); if (!Net.solo || away() || !Net.up) { q.hidden = true; return; }
-  q.hidden = false; q.innerHTML = `<div>${Net.qr(Net.joinUrl())}</div><p>امسحوا وادخلوا من جوالاتكم<b dir="ltr">${Net.code}</b></p>`;
+  const q = $('#qr'), r = $('#room'); hostcard = false;
+  if (!Net.solo || away()) { q.hidden = r.hidden = true; return; }
+  // الرقم يبقى ظاهر وقت اللعب، عشان اللي يتأخر يقدر يدخل
+  r.hidden = !Net.up; r.textContent = `رقم الجلسة ${Net.code}`;
+  q.hidden = false;
+  q.innerHTML = Net.up ? `<p>رقم الجلسة<b dir="ltr">${spaced(Net.code)}</b></p><p class="how">من جوالك افتح<bdi dir="ltr">${esc(Net.site)}</bdi>واكتب الرقم</p><div>${Net.qr(Net.joinUrl())}</div><p class="how">أو امسح الباركود</p>`
+    : '<p>نجهّز رقم الجلسة…</p><p class="how">إذا طوّل، تأكد من الإنترنت.</p>';
 }
+let hostcard = false;
 function hostCard() {
-  const u = Net.newHost(), q = $('#qr');
-  q.hidden = false; q.innerHTML = `<div>${Net.qr(u)}</div><p>باركود المقدم: امسحه بجهازك أنت. أول جهاز يفتحه يصير المقدم.</p><button class="aid" id="qrc">انسخ الرابط لكمبيوترك</button><button class="aid" id="qrx">رجوع لباركود المتسابقين</button>`;
+  const u = Net.newHost(), q = $('#qr'); hostcard = true;
+  q.hidden = false; q.innerHTML = `<p>رقم الجلسة<b dir="ltr">${spaced(Net.code)}</b></p><p>رقم المقدم<b dir="ltr" id="hpin">${Net.pin}</b></p><p class="how">افتح الموقع من جهازك واضغط «أنا المقدم». أول جهاز يدخل يصير المقدم.</p><div>${Net.qr(u)}</div><button class="aid" id="qrc">انسخ الرابط لكمبيوترك</button><button class="aid" id="qrx">رجوع لرقم المتسابقين</button>`;
   $('#qrx').onclick = card;
   $('#qrc').onclick = e => navigator.clipboard.writeText(u).then(() => e.target.textContent = 'انتسخ', () => prompt('انسخ الرابط', u));
 }
 function host() {
   if (Net.solo && !Net.hash.get('host')) return Net.up ? hostCard() : undefined;
   off(); Host.open(leave); }
-const leave = () => Net.solo ? location.replace(location.pathname) : home();
-function phone() { $('#qr').hidden = true; off(); Buzzer.open(leave); }
+const leave = () => { if (!Net.solo) return home(); history.replaceState(null, '', '#stage'); location.reload(); };
+function phone() { $('#qr').hidden = $('#room').hidden = true; off(); Buzzer.open(leave); }
 
 $('#mute').onclick = e => { const m = e.target.getAttribute('aria-pressed') !== 'true'; e.target.setAttribute('aria-pressed', m); e.target.textContent = m ? 'الصوت مقفل' : 'الصوت شغّال'; Sound.mute(m); store.set('mute', m); };
 if (store.get('mute', false)) $('#mute').click();
@@ -559,7 +566,7 @@ const boot = d => {
   const j = Net.solo && Net.hash.get('join'), h = Net.solo && Net.hash.get('host');
   if (j) { Net.join(j); return phone(); }
   if (h) { const [c, k] = h.split('.'); Net.join(c, k); return host(); }
-  if (d?.host || location.hash === '#host') host(); else if (d?.phone || location.hash === '#buzzer') phone(); else if (d?.S) { S = d.S; match(); } else home(); };
+  if (d?.host || location.hash === '#host') host(); else if (d?.phone || location.hash === '#buzzer' || (Net.solo && location.hash !== '#stage' && matchMedia('(pointer:coarse) and (max-width:620px)').matches)) phone(); else if (d?.S) { S = d.S; match(); } else home(); };
 window.shabbahReady = true;
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data);
 }

@@ -211,3 +211,9 @@ body.solo #ui.phone,body.solo #ui.host{padding-bottom:76px}
 .opt{line-height:1.65}.po{gap:12px}.po .opt{font-size:16px;line-height:1.8;padding:8px 12px}.po .opt span{overflow-wrap:anywhere}
 @media(min-width:760px){.po .opt{font-size:20px}}
 @media(max-height:740px) and (max-width:759px){.po{gap:10px}.po .opt{font-size:15px;line-height:1.75;padding:6px 10px}}
+/* رقم الجلسة هو الأساس، والباركود اختياري */
+#room{background:var(--pale);color:var(--ink);border-radius:8px;padding:8px 14px;font-weight:600;align-self:center;white-space:nowrap}body[data-view=start] #room{display:none}
+#qr{width:230px}#qr b{font-size:46px;line-height:1.15;letter-spacing:.02em;white-space:nowrap}#qr .how{font-size:14px;font-weight:400;margin-top:2px}#qr bdi{display:block;font-weight:600;font-size:15px;overflow-wrap:anywhere}#qr div{width:104px;margin:6px auto 0}
+body[data-view=hub] #qr{display:none}
+.codein{text-align:center;font:400 34px/1 var(--disp)!important;letter-spacing:.08em;min-height:66px!important}.codein.no{border-color:#ff8a7a}.join .roles{flex-wrap:wrap}
+@media(max-width:900px){#qr{width:auto}#qr div{width:72px;margin:0}#qr b{font-size:36px}}
