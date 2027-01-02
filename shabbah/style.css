@@ -207,3 +207,7 @@ body.solo #ui.phone,body.solo #ui.host{padding-bottom:76px}
 @media(min-width:760px){.pm{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:stretch}.pm>.pc:only-child{grid-column:1/-1}.pq .pic{width:100%}.po .opt{min-height:92px;font-size:22px}.pa .big{min-height:110px;font-size:24px}}
 .po .opt:not(.yes):not(.no):not(:disabled):hover{background:#5c1329}
 @media(max-height:740px) and (max-width:759px){#ui.phone{gap:10px;padding-top:10px}.pm,.pc{gap:10px}.pq{padding:8px 12px}.pq .pic{width:min(100%,calc(22dvh*1.78));margin-top:4px}.dome.mini{display:flex;justify-content:center;align-items:baseline;gap:10px;padding:6px 12px}.dome.mini strong{font-size:22px}.dome.mini small{font-size:15px}.po{gap:8px}.po .opt{min-height:54px;padding:5px 8px;font-size:16px}.pa .now{min-height:84px}}
+/* الخيارات: خط أصغر وسطور متباعدة */
+.opt{line-height:1.65}.po{gap:12px}.po .opt{font-size:16px;line-height:1.8;padding:8px 12px}.po .opt span{overflow-wrap:anywhere}
+@media(min-width:760px){.po .opt{font-size:20px}}
+@media(max-height:740px) and (max-width:759px){.po{gap:10px}.po .opt{font-size:15px;line-height:1.75;padding:6px 10px}}

@@ -31,5 +31,13 @@
 <script src="host.js"></script>
 <script src="buzzer.js"></script>
 <script src="game.js"></script>
+<script>
+// شبكة ضعيفة وملف ما وصل؟ نعيد تحميل الصفحة لحالها، إلى 4 مرات
+(() => {
+  let n = 0; try { n = +sessionStorage.getItem('shabbah.load') || 0; } catch { return; }
+  try { PROVERBS; Sound; Fire; Net; Link; Host; Buzzer; if (!window.shabbahReady) throw 0; sessionStorage.removeItem('shabbah.load'); }
+  catch { if (n < 4) { sessionStorage.setItem('shabbah.load', n + 1); setTimeout(() => location.reload(), 700); } }
+})();
+</script>
 </body>
 </html>

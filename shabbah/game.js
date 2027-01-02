@@ -560,5 +560,6 @@ const boot = d => {
   if (j) { Net.join(j); return phone(); }
   if (h) { const [c, k] = h.split('.'); Net.join(c, k); return host(); }
   if (d?.host || location.hash === '#host') host(); else if (d?.phone || location.hash === '#buzzer') phone(); else if (d?.S) { S = d.S; match(); } else home(); };
+window.shabbahReady = true;
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data);
 }
