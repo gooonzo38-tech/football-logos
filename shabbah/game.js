@@ -35,10 +35,16 @@ const clip = (s, n = 110) => s == null ? undefined : String(s).replace(/\s+/g, '
 function tell(o) { Object.assign(X, o); push(); }
 // مين عليه الدور الحين: 0 أو 1، أو null إذا الفريقين مع بعض أو ما فيه لعب
 const turnOf = () => !S || S.over ? null : $('header .tag.t0', ui) ? 0 : $('header .tag.t1', ui) ? 1 : $('header .tag.both', ui) ? null : S.turn;
+// التصنيف والسؤال لجوالات المتسابقين: فقط المكتوب على الشاشة الكبيرة، بدون أي جواب
+function seen() {
+  if (!S || !/^play/.test(document.body.dataset.view)) return null;
+  const c = $('.card .cat', ui), q = $('.card .q', ui);
+  return { c: clip(c?.dataset.c || c?.textContent || $('.card h2', ui)?.textContent, 60), q: clip(q?.textContent, 200) };
+}
 function showTurn() {
   const t = /^(play|hub)/.test(document.body.dataset.view) ? turnOf() : null;
   document.body.dataset.turn = t ?? '';
-  if (bz.turn !== t) sendBuzz({ turn: t });
+  if (bz.turn !== t || JSON.stringify(bz.see ?? null) !== JSON.stringify(seen())) sendBuzz({ turn: t });
 }
 function push() { if (!due) due = setTimeout(() => { due = 0; if (!away()) showTurn(); if (!away() && heard) Link.send('stage', state()); }, 50); }
 function state() {
@@ -88,7 +94,7 @@ function seePhones() {
 }
 Link.on('hi', m => { if (!away() && (m.t === 0 || m.t === 1) && phones.size < 60) { phones.set(clip(m.by, 20), { t: m.t, name: clip(m.name, 14) || 'متسابق', at: Date.now() }); seePhones(); } });
 const digits = s => String(s).replace(/[٠-٩]/g, c => c.charCodeAt(0) - 1632).replace(/\D/g, '').slice(0, 6);
-function sendBuzz(o) { if (o) bz = { ...bz, ...o }; if (!away() && (S || Net.solo)) Link.send('buzz', { ...bz, names: S?.names || names }); }
+function sendBuzz(o) { if (o) bz = { ...bz, ...o }; if (!away()) bz.see = seen(); if (!away() && (S || Net.solo)) Link.send('buzz', { ...bz, names: S?.names || names }); }
 Link.on('press', m => {
   if (!away() && bz.ask && m.k === bz.ask.k && (m.t === 0 || m.t === 1) && (m.num != null || m.hint)) return onNum?.(m);
   if (!away() && bz.open && m.k === bz.k && (m.t === 0 || m.t === 1)) onPress?.({ t: m.t, name: clip(m.name, 14), by: clip(m.by, 20) }); });
@@ -234,7 +240,7 @@ const PLAY = {
       if (t !== null) for (let go = 0; go < 2; go++) {
         $$('.bz').forEach(b => { b.disabled = true; b.classList.toggle('on', +b.dataset.t === t); });
         Sound.play('buzz' + t); $('header .tag').outerHTML = tag(t);
-        if (!go && hit.name) { $('.cat').textContent = `${hit.name} ضغط أول!`; tell({ cue: `${hit.name} ضغط أول. اسمع جوابه واضغط الخيار.` }); }
+        if (!go && hit.name) { const c = $('.cat'); c.dataset.c = c.textContent; c.textContent = `${hit.name} ضغط أول!`; tell({ cue: `${hit.name} ضغط أول. اسمع جوابه واضغط الخيار.` }); }
         if (go) sendBuzz({ win: { t } });
         const a = await choose($('#box'), q[3], q.slice(4, 7), { sec: 8, help: false, dead, h });
         if (a === q[3]) { pts[t] += cut(2, h); Sound.play('good'); break; }

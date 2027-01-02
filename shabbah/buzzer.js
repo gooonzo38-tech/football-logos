@@ -34,7 +34,7 @@ const Buzzer = (() => {
       : mineWin ? ['win', 'أنت الأول!', 'جاوب بسرعة'] : w ? ['off', w.t === me.t ? 'الدور على فريقكم' : 'الدور عليهم', w.name ? `${w.name} ضغط أول` : '']
       : live ? ['live', 'اضغط!', 'أول من يضغط يجاوب'] : st.open ? ['off', 'وصلت ضغطتك…', ''] : st.turn === me.t ? ['mine', 'دوركم!', 'شوفوا الشاشة وجاوبوا'] : st.turn != null ? ['off', `الدور على ${names[st.turn]}`, 'استنوا دوركم'] : ['off', 'استعد', 'الزر يشتغل مع السؤال في «سباق الزر»'];
     ui.className = 'phone';
-    ui.innerHTML = `<div class="ph"><span class="tag t${me.t}">${esc(names[me.t])}</span><b>${esc(me.name)}</b><button class="aid" data-change>غيّر</button></div>
+    ui.innerHTML = `<div class="ph"><span class="tag t${me.t}">${esc(names[me.t])}</span><b>${esc(me.name)}</b><button class="aid" data-change>غيّر</button></div>${st?.see?.c ? `<section class="pq"><small>${esc(st.see.c)}</small>${st.see.q ? `<p>${esc(st.see.q)}</p>` : ''}</section>` : ''}
       <button class="dome t${me.t} ${cls}" ${cls === 'live' ? '' : 'aria-disabled="true"'}><strong>${esc(big)}</strong><small>${esc(small)}</small></button>`;
   }
   Net.onChange(() => { if (on && me) { hi(); draw(); } });
