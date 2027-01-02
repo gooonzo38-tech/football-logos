@@ -3,6 +3,7 @@ const Host = (() => {
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   const ui = document.getElementById('ui');
   let on = false, st = null, sig = '', at = 0, sure = 0, leave = null;
+  const picture = Pic();
   const send = d => Link.send('host', { ...d, sid: st?.sid });
   const vals = () => Object.fromEntries([...ui.querySelectorAll('[data-in]')].map(i => [i.dataset.in, i.value]));
 
@@ -16,8 +17,9 @@ const Host = (() => {
     if (!on) return;
     if (st && m.sid !== st.sid && Date.now() - at < 9000 && (st.score || !m.score)) return; // نفضّل الشاشة اللي فيها لعبة شغّالة
     const fresh = !st; st = m; at = Date.now();
-    const { time, id, inp, ...rest } = m, s = JSON.stringify([rest, inp?.map(i => i.r), !!time, time?.p]);
+    const { time, id, inp, see, ...rest } = m, s = JSON.stringify([rest, see?.p, inp?.map(i => i.r), !!time, time?.p]);
     if (fresh || s !== sig) { sig = s; draw(); }
+    picture(see);
     // اللي يكتبه الفريق يوصل للمقدم أول بأول
     inp?.forEach(i => { const el = ui.querySelector(`[data-in="${i.r}"]`); if (el && el !== document.activeElement) el.value = i.v; });
     clock();
@@ -57,6 +59,7 @@ const Host = (() => {
         </section></div>
       <div class="hfoot">${score ? [1, 0].map(t => `<div class="team t${t}"><span>${esc(names[t])}</span><button data-t="${t}" data-d="-1" aria-label="أنقص حطبة من ${esc(names[t])}">−</button><b>${score[t]}</b><button data-t="${t}" data-d="1" aria-label="زد حطبة لـ${esc(names[t])}">+</button></div>`).join('') : ''}
         <button class="aid" data-go="${score ? 'quit' : 'close'}">${!score ? 'رجوع لشاشة العرض' : Date.now() - sure < 3000 ? 'متأكد؟ اضغط مرة ثانية' : 'إنهاء اللعبة'}</button></div>`;
+    picture(st.see, el => ui.querySelector('.secret')?.prepend(el));
     clock();
   }
 

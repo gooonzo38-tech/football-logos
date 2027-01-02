@@ -36,11 +36,17 @@ function tell(o) { Object.assign(X, o); push(); }
 // مين عليه الدور الحين: 0 أو 1، أو null إذا الفريقين مع بعض أو ما فيه لعب
 const turnOf = () => !S || S.over ? null : $('header .tag.t0', ui) ? 0 : $('header .tag.t1', ui) ? 1 : $('header .tag.both', ui) ? null : S.turn;
 // التصنيف والسؤال لجوالات المتسابقين: فقط المكتوب على الشاشة الكبيرة، بدون أي جواب
+// والأزرار اللي يقدر الفريق يضغطها من جواله (غير الخيارات). الحكم والتحكم يبقى للمقدم.
+const TEAM = '#halt,[data-v=say],[data-v=opt]';
 function seen() {
   if (!S || !/^play/.test(document.body.dataset.view)) return null;
   const c = $('.card .cat', ui), q = $('.card .q', ui);
-  return { c: clip(c?.dataset.c || c?.textContent || $('.card h2', ui)?.textContent, 60), q: clip(q?.textContent, 200), o: $$('.card .opt', ui).map(b => [clip($('span', b).textContent, 80), b.disabled ? 1 : 0]),
-    p: $('.card .pic img', ui)?.getAttribute('src').match(/(\w+)\.jpg/)?.[1], m: $('.card .tiles', ui) ? $$('.card .tiles i', ui).map(i => +(i.className === 'off')).join('') : undefined };
+  return {
+    c: clip(c?.dataset.c || c?.textContent || $('.card h2', ui)?.textContent, 60), q: clip(q?.textContent, 200),
+    o: $$('.card .opt', ui).map(b => [rid(b), clip($('span', b).textContent, 80), b.matches('.yes') ? 2 : b.matches('.no') ? 3 : b.disabled ? 1 : 0]),
+    a: $$(TEAM, ui).filter(b => !b.disabled).map(b => [rid(b), clip(b.firstChild.textContent, 60), clip($('small', b)?.textContent, 60), b.id === 'halt' ? 1 : 0]),
+    p: $('.card .pic img', ui)?.getAttribute('src').match(/(\w+)\.jpg/)?.[1], m: $('.card .tiles', ui) ? $$('.card .tiles i', ui).map(i => +(i.className === 'off')).join('') : undefined
+  };
 }
 function showTurn() {
   const t = /^(play|hub)/.test(document.body.dataset.view) ? turnOf() : null;
@@ -53,7 +59,7 @@ function state() {
   const who = turnOf();
   return {
     sid, title: clip($('.card h2, .turn h2, .result h2, .end h1', ui)?.innerText || 'شبّة', 70), t: who, names: S?.names || names,
-    score: S?.score, n: S?.n, total: S?.total, snd: Sound.on,
+    see: seen(), score: S?.score, n: S?.n, total: S?.total, snd: Sound.on,
     x: { q: clip(X.q, 200), a: clip(X.a), hint: clip(X.hint), note: clip(X.note), cue: clip(X.cue), bad: X.bad },
     btn: $$('button', ui).filter(b => !b.closest('[hidden], .slide') && !b.matches('.role')).map(b => ({ r: rid(b), l: clip(label(b)), k: b.matches('.opt') ? 'opt' : b.matches('.aid') ? 'aid' : b.matches('.bz') ? 'bz t' + b.dataset.t : b.matches('.alt') ? 'alt' : b.matches('.flag, .grid button') ? 'mid' : '', off: b.disabled || undefined })),
     inp: $$('input:not([type=radio]):not(:disabled)', ui).map(i => ({ r: rid(i), l: i.matches('.num') ? i.getAttribute('aria-label') : i.id === 'topic' ? 'الموضوع' : 'اسم ' + (i.id === 'n0' ? 'الفريق الأحمر' : 'الفريق الفيروزي'), v: i.value, num: i.matches('.num') || undefined })),
@@ -96,7 +102,13 @@ function seePhones() {
 Link.on('hi', m => { if (!away() && (m.t === 0 || m.t === 1) && phones.size < 60) { phones.set(clip(m.by, 20), { t: m.t, name: clip(m.name, 14) || 'متسابق', at: Date.now() }); seePhones(); } });
 const digits = s => String(s).replace(/[٠-٩]/g, c => c.charCodeAt(0) - 1632).replace(/\D/g, '').slice(0, 6);
 function sendBuzz(o) { if (o) bz = { ...bz, ...o }; if (!away()) bz.see = seen(); if (!away() && (S || Net.solo)) Link.send('buzz', { ...bz, names: S?.names || names }); }
+// ضغطة من جوال متسابق: لازم يكون الدور على فريقه، وفي سباق الزر صاحب الضغطة الأولى بس
+function tap(m) {
+  if (phones.get(clip(m.by, 20))?.t !== m.t || turnOf() !== m.t || (bz.win?.by && bz.win.by !== m.by)) return;
+  const b = byId(m.r); if (b && !b.disabled && b.matches('.opt,' + TEAM)) b.click();
+}
 Link.on('press', m => {
+  if (!away() && m.r) return tap(m);
   if (!away() && bz.ask && m.k === bz.ask.k && (m.t === 0 || m.t === 1) && (m.num != null || m.hint)) return onNum?.(m);
   if (!away() && bz.open && m.k === bz.k && (m.t === 0 || m.t === 1)) onPress?.({ t: m.t, name: clip(m.name, 14), by: clip(m.by, 20) }); });
 new MutationObserver(l => { if (l.some(m => !m.target.closest?.('#time') && !m.target.parentElement?.closest('#time'))) push(); }).observe(ui, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'hidden', 'aria-pressed'] });
@@ -215,9 +227,27 @@ const PLAY = {
       keys = e => { if (e.code === 'Space') { e.preventDefault(); r(); } };
     });
     stop();
+    // الخيارات بطلب وبنص الحطب. بدون مقدم يحكم نروح للخيارات مباشرة بدون خصم
+    let half = v => v;
+    if (hosted()) {
+      half = v => Math.ceil(v / 2);
+      const box = $('#box'), paint = () => { $('#v1').textContent = logs(cut(val, h)); $('#v2').textContent = logs(half(cut(val, h))); };
+      box.innerHTML = `<div class="two"><button class="big" data-v="say">عرفناه بدون خيارات<small><span id="v1"></span>، والمقدم يحكم</small></button><button class="big alt" data-v="opt">عطونا خيارات<small id="v2"></small></button></div><div class="helps">${hintRow(h)}</div>`;
+      paint(); bindHint(h, paint); tell({ cue: 'اسألهم: تعرفونه ولا تبون خيارات؟' });
+      const how = await new Promise(r => { countdown(20, () => r('opt')); click('.big').then(b => r(b.dataset.v)); });
+      stop();
+      if (how === 'say') {
+        box.innerHTML = `<p class="ask">قولوا اسم المكان بصوت عالي، والمقدم يحكم.</p><p class="answer ho">${name}</p><div class="two ho"><button class="big" data-v="1">صح عليهم</button><button class="big alt" data-v="">لا، غلط</button></div>`;
+        tell({ cue: 'اسمع جوابهم واحكم: صح أو غلط.' });
+        const ok = (await click('.big')).dataset.v;
+        order.forEach(i => i.className = 'off'); push(); Sound.play(ok ? 'good' : 'bad'); await wait(1600);
+        return { pts: only(t, ok ? cut(val, h) : 0), answer: name, note: city, quiet: 1 };
+      }
+      tell({ cue: 'الخيارات طلعت لهم. يضغطون من جوالهم أو اضغط عنهم.' });
+    }
     const a = await choose($('#box'), name, shuffle(PLACES.filter(p => p[1] !== name)).slice(0, 3).map(p => p[1]), { team: t, sec: 12, h });
     order.forEach(i => i.className = 'off'); push(); mark($('#box'), name); Sound.play(a === name ? 'good' : 'bad'); await wait(1600);
-    return { pts: only(t, a === name ? cut(val, h) : 0), answer: name, note: city, quiet: 1 };
+    return { pts: only(t, a === name ? half(cut(val, h)) : 0), answer: name, note: city, quiet: 1 };
   },
 
   async buzz() {
@@ -248,7 +278,7 @@ const PLAY = {
         Sound.play('bad'); if (a) dead.push(a);
         await wait(700); t = 1 - t;
       } else { $('#box').innerHTML = `<p class="ask">محد ضغط. الجواب: ${q[3]}</p>`; Sound.play('bad'); }
-      mark($('#box'), q[3]); await wait(1700); sendBuzz({ win: null });
+      mark($('#box'), q[3]); push(); await wait(1700); sendBuzz({ win: null });
     }
     return { pts };
   },

@@ -33,3 +33,17 @@ const Link = (() => {
     }
   };
 })();
+
+// صورة السؤال عنصر ثابت ننقله مع كل رسم، عشان ما ترمش وهي تنكشف قطعة قطعة
+const Pic = () => {
+  let el = null;
+  return (s, place) => {
+    if (!/^[a-z]\d$/.test(s?.p || '')) return;
+    if (el?.dataset.p !== s.p) {
+      el = document.createElement('div'); el.className = 'pic'; el.dataset.p = s.p;
+      el.innerHTML = `<img src="art/${s.p}.jpg" alt="صورة السؤال">${s.m ? `<div class="tiles">${'<i></i>'.repeat(12)}</div>` : ''}`;
+    }
+    place?.(el);
+    el.querySelectorAll('.tiles i').forEach((i, n) => { i.className = s.m?.[n] === '1' ? 'off' : ''; });
+  };
+};

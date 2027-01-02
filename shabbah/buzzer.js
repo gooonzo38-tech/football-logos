@@ -7,20 +7,10 @@ const Buzzer = (() => {
   const save = () => { try { localStorage.setItem('shabbah.me', JSON.stringify(me)); } catch { /* بدون تخزين */ } };
 
   function open(back) { on = true; leave = back; me = null; sent = ''; document.body.dataset.view = 'phone'; draw(); }
-  Link.on('buzz', m => { if (!on) return; const { id, ...rest } = m, s = JSON.stringify(me ? rest : m.names); st = m; at = Date.now(); if (s !== sig) { sig = s; draw(); } });
+  Link.on('buzz', m => { if (!on) return; const { id, ...rest } = m, s = JSON.stringify(me ? { ...rest, see: m.see && { ...m.see, m: 0 } } : m.names); st = m; at = Date.now(); if (s !== sig) { sig = s; draw(); } else if (me) picture(m.see); });
   setInterval(() => { if (on && st && Date.now() - at > 12000) { st = null; sig = ''; if (me) draw(); } }, 2000);
 
-  // الصورة عنصر ثابت ننقله مع كل رسم، عشان ما ترمش وهي تنكشف
-  let pic = null;
-  function picture(s) {
-    const box = ui.querySelector('.pq'); if (!box || !/^[a-z]\d$/.test(s?.p || '')) return;
-    if (pic?.dataset.p !== s.p) {
-      pic = document.createElement('div'); pic.className = 'pic'; pic.dataset.p = s.p;
-      pic.innerHTML = `<img src="art/${s.p}.jpg" alt="صورة السؤال">${s.m ? `<div class="tiles">${'<i></i>'.repeat(12)}</div>` : ''}`;
-    }
-    box.querySelector('small').after(pic);
-    pic.querySelectorAll('.tiles i').forEach((i, n) => { i.className = s.m?.[n] === '1' ? 'off' : ''; });
-  }
+  const picture = Pic();
   function draw() {
     const names = st?.names || ['الفريق الأحمر', 'الفريق الفيروزي'];
     if (!me) {
@@ -37,17 +27,20 @@ const Buzzer = (() => {
       if (same) ui.querySelector('#pnum').focus();
       return;
     }
-    const w = st?.win, mineWin = w?.by === key, live = st?.open && st.k !== sent;
+    const w = st?.win, mineWin = w?.by === key, live = st?.open && st.k !== sent, s = st?.see?.c ? st.see : null, o = s?.o || [], a = s?.a || [];
+    const can = st?.turn === me.t && (!w?.by || mineWin), pickIt = o.some(x => !x[2]);
     const [cls, big, small] = !st ? (Link.up ? ['off', 'أنت معنا!', 'تأكد إن اسمك طلع على الشاشة الكبيرة، وانتظر البداية.']
       : Date.now() - since < 12000 ? ['off', 'نربط جوالك…', '']
       : ['off', 'جوالك ما ارتبط', Net.solo ? 'تأكد إن اللعبة مفتوحة على الشاشة الكبيرة ورقمها صحيح. نحاول من جديد…' : 'سجّل دخولك في Claude، واطلب من صاحب اللعبة يدعوك بإيميلك من زر المشاركة. الرابط العام يفتح اللعبة بس ما يربط الجوالات.'])
       : q ? ['off', 'شوفوا الشاشة', 'أرقامكم بتطلع على الشريط']
-      : mineWin ? ['win', 'أنت الأول!', 'جاوب بسرعة'] : w ? ['off', w.t === me.t ? 'الدور على فريقكم' : 'الدور عليهم', w.name ? `${w.name} ضغط أول` : '']
-      : live ? ['live', 'اضغط!', 'أول من يضغط يجاوب'] : st.open ? ['off', 'وصلت ضغطتك…', ''] : st.turn === me.t ? ['mine', 'دوركم!', 'شوفوا الشاشة وجاوبوا'] : st.turn != null ? ['off', `الدور على ${names[st.turn]}`, 'استنوا دوركم'] : ['off', 'استعد', 'الزر يشتغل مع السؤال في «سباق الزر»'];
+      : mineWin ? ['win', 'أنت الأول!', pickIt ? 'اضغط جوابك بسرعة' : 'جاوب بسرعة'] : w ? ['off', w.t === me.t ? 'الدور على فريقكم' : 'الدور عليهم', w.name ? `${w.name} ضغط أول` : can && pickIt ? 'اضغطوا الجواب' : '']
+      : live ? ['live', 'اضغط!', 'أول من يضغط يجاوب'] : st.open ? ['off', 'وصلت ضغطتك…', ''] : st.turn === me.t ? ['mine', 'دوركم!', pickIt ? 'أول ضغطة تنحسب' : a.length ? 'أول ضغطة تنحسب' : s?.p && !o.length ? 'قولوا الجواب بصوت عالي' : 'شوفوا الشاشة وجاوبوا'] : st.turn != null ? ['off', `الدور على ${names[st.turn]}`, 'استنوا دوركم'] : ['off', 'استعد', 'الزر يشتغل مع السؤال في «سباق الزر»'];
     ui.className = 'phone';
-    ui.innerHTML = `<div class="ph"><span class="tag t${me.t}">${esc(names[me.t])}</span><b>${esc(me.name)}</b><button class="aid" data-change>غيّر</button></div>${st?.see?.c ? `<section class="pq"><small>${esc(st.see.c)}</small>${st.see.q ? `<p>${esc(st.see.q)}</p>` : ''}${st.see.o?.length ? `<ul>${st.see.o.map(([x, off]) => `<li${off ? ' class="x"' : ''}>${esc(x)}</li>`).join('')}</ul>` : ''}</section>` : ''}
-      <button class="dome t${me.t} ${cls}${st?.see?.p ? ' mini' : ''}" ${cls === 'live' ? '' : 'aria-disabled="true"'}><strong>${esc(big)}</strong><small>${esc(small)}</small></button>`;
-    picture(st?.see);
+    ui.innerHTML = `<div class="ph"><span class="tag t${me.t}">${esc(names[me.t])}</span><b>${esc(me.name)}</b><button class="aid" data-change>غيّر</button></div><div class="pm">${s ? `<section class="pq"><small>${esc(s.c)}</small>${s.q ? `<p>${esc(s.q)}</p>` : ''}</section>` : ''}<section class="pc">
+      <button class="dome t${me.t} ${cls}${s?.p || o.length || a.length ? ' mini' : ''}" ${cls === 'live' ? '' : 'aria-disabled="true"'}><strong>${esc(big)}</strong><small>${esc(small)}</small></button>
+      ${a.length ? `<div class="pa">${a.map(([r, x, y, now]) => `<button class="big${now ? ' now' : ''}" data-r="${r}" ${can ? '' : 'disabled'}>${esc(x)}<small>${esc(y)}</small></button>`).join('')}</div>` : ''}
+      ${o.length ? `<div class="po${can ? '' : ' wait'}">${o.map(([r, x, k]) => `<button class="opt ${['', '', 'yes', 'no'][k] || ''}${k === 1 ? 'x' : ''}" data-r="${r}" ${can && !k ? '' : 'disabled'}><span>${esc(x)}</span></button>`).join('')}</div>` : ''}</section></div>`;
+    picture(s, el => ui.querySelector('.pq small')?.after(el));
   }
   Net.onChange(() => { if (on && me) { hi(); draw(); } });
   const hi = () => { if (on && me) Link.send('hi', { t: me.t, name: me.name, by: key }); if (on && me && !st) draw(); };
@@ -57,10 +50,17 @@ const Buzzer = (() => {
     sent = st.k; Link.send('press', { k: st.k, t: me.t, name: me.name, by: key });
     navigator.vibrate?.(60); Sound.start(); Sound.play('buzz' + me.t); draw();
   }
-  ui.addEventListener('pointerdown', e => { if (on && e.target.closest('.dome')) press(); });
+  // «وقّف» تنحسب مع أول لمسة، لأن الصورة تتغيّر بسرعة
+  function choose(b) {
+    if (b.disabled || b.dataset.hit) return;
+    b.dataset.hit = 1; b.classList.add('hit'); setTimeout(() => { delete b.dataset.hit; b.classList.remove('hit'); }, 1500);
+    Link.send('press', { r: +b.dataset.r, t: me.t, by: key }); navigator.vibrate?.(40); Sound.start(); Sound.play('tap');
+  }
+  ui.addEventListener('pointerdown', e => { if (!on) return; if (e.target.closest('.dome')) press(); const b = me && e.target.closest('.now'); if (b) choose(b); });
   ui.addEventListener('click', e => {
     if (!on) return;
     const b = e.target.closest('button'); if (!b) return;
+    if (me && b.dataset.r) return choose(b);
     if (b.matches('.pick')) {
       const c = ui.querySelector('#code');
       if (c) { const v = c.value.replace(/[٠-٩]/g, x => x.charCodeAt(0) - 1632).replace(/\D/g, ''); if (v.length !== 6) return c.focus(); Net.join(v); } me = { name: ui.querySelector('#who').value.trim() || 'متسابق', t: +b.dataset.t }; save(); since = Date.now(); Sound.start(); draw(); hi(); }
