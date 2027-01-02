@@ -70,8 +70,16 @@ setInterval(() => { badge(); push(); sendBuzz(); seePhones(); }, 3000);
 // ask: سؤال «الأقرب»، done مين ثبّت رقمه، hint هنت كل فريق
 let bz = { k: '', open: false, win: null, ask: null }, onPress = null, onNum = null;
 // جوالات كل فريق المتصلة الحين: إذا موجودة نخفي خانة الكتابة من شاشة العرض
-const phones = [0, 0], seePhones = () => phones.forEach((at, t) => document.body.classList.toggle('ph' + t, Date.now() - at < 12000));
-Link.on('hi', m => { if (m.t === 0 || m.t === 1) { phones[m.t] = Date.now(); seePhones(); } });
+const phones = new Map();
+function seePhones() {
+  for (const [k, p] of phones) if (Date.now() - p.at > 12000) phones.delete(k);
+  const l = [...phones.values()];
+  for (const t of [0, 1]) {
+    document.body.classList.toggle('ph' + t, l.some(p => p.t === t));
+    const el = $('#in' + t); if (el) { const s = l.filter(p => p.t === t).map(p => p.name).join('، '); if (el.textContent !== s) el.textContent = s; }
+  }
+}
+Link.on('hi', m => { if (!away() && (m.t === 0 || m.t === 1) && phones.size < 60) { phones.set(clip(m.by, 20), { t: m.t, name: clip(m.name, 14) || 'متسابق', at: Date.now() }); seePhones(); } });
 const digits = s => String(s).replace(/[٠-٩]/g, c => c.charCodeAt(0) - 1632).replace(/\D/g, '').slice(0, 6);
 function sendBuzz(o) { if (o) bz = { ...bz, ...o }; if (!away() && S) Link.send('buzz', { ...bz, names: S?.names || names }); }
 Link.on('press', m => {
@@ -350,7 +358,7 @@ async function ask(t, [q, a, w1, w2, w3, clue], val, cat, sec = 20) {
 
 /* ---------- المباراة ---------- */
 const heat = () => Fire.set(S.score[0] - S.score[1], Math.min(1, .3 + (S.score[0] + S.score[1]) / 60));
-const board = () => `<div class="score" dir="ltr">${[0, 1].map(t => `<div class="team t${t} ${S.turn === t ? 'on' : ''}" dir="rtl"><span>${esc(S.names[t])}</span><b>${S.score[t]}</b></div>`).join('')}</div>`;
+const board = () => `<div class="score" dir="ltr">${[0, 1].map(t => `<div class="team t${t} ${S.turn === t ? 'on' : ''}" dir="rtl"><span>${esc(S.names[t])}<small class="in" id="in${t}"></small></span><b>${S.score[t]}</b></div>`).join('')}</div>`;
 
 async function hub() {
   const t = S.turn, a = S.aid[t], wind = S.wind === S.n;
@@ -358,6 +366,7 @@ async function hub() {
   show(`${board()}<div class="turn"><h2>${esc(S.names[t])}، وش تختارون؟</h2><p>${wind ? 'هبّت هوا! هذي الجولة حطبها دبل للفريقين.' : S.water[t] ? 'انكب على حطبكم موية: كسبكم هالجولة بالنص.' : `الجولة ${S.n + 1} من ${S.total}، وبعدها الجمرة الأخيرة`}</p></div>
     <div class="flags">${ids.map(k => `<button class="flag" data-g="${k}" ${S.last[t] === k ? 'disabled' : ''}><img src="art/${GAMES[k].pic}.jpg" alt=""><strong>${GAMES[k].name}</strong><span>${S.last[t] === k ? 'لعبتوها قبل شوي، غيّروا.' : GAMES[k].hint}</span></button>`).join('')}</div>
     <div class="aids">${a.dbl ? '<button class="aid" id="dbl" aria-pressed="false">دبّل الحطب هالجولة</button>' : ''}${a.may ? `<button class="aid" id="may">كب موية على ${esc(S.names[1 - t])}</button>` : ''}</div>`, 'hub');
+  seePhones();
   if (wind) { Sound.play('wind'); Fire.puff(.8); }
   let dbl = false;
   const d = $('#dbl'), m = $('#may');
@@ -459,11 +468,11 @@ function home() {
   if (S) sendBuzz({ open: false, win: null, ask: null });
   run++; S = null; stop(); $('#quit').hidden = true; Fire.set(0, .55);
   show(`<section class="home"><h1>شبّة</h1><p class="lead">فريقين ونار وحدة. كل جواب صح حطبة، والنار تميل للأقوى.</p>
-    <form id="go"><div class="vs" dir="ltr">${[0, 1].map(t => `<label class="t${t}" dir="rtl">${t ? 'الفريق الفيروزي' : 'الفريق الأحمر'}<input id="n${t}" maxlength="16" autocomplete="off" value="${esc(names[t])}"></label>`).join('')}</div>
+    <form id="go"><div class="vs" dir="ltr">${[0, 1].map(t => `<label class="t${t}" dir="rtl">${t ? 'الفريق الفيروزي' : 'الفريق الأحمر'}<input id="n${t}" maxlength="16" autocomplete="off" value="${esc(names[t])}"><small class="in" id="in${t}"></small></label>`).join('')}</div>
     <div class="len" role="radiogroup" aria-label="طول اللعبة">${[[6, 'سريعة', '15 دقيقة تقريبًا'], [10, 'جلسة كاملة', '25 دقيقة تقريبًا']].map(([v, n, d]) => `<label><input type="radio" name="len" id="len${v}" value="${v}" ${store.get('len', 6) === v ? 'checked' : ''}><span><b>${n}</b> ${d}</span></label>`).join('')}</div>
     <button class="big">ولّعوا الشبّة</button></form>
     <div class="roles"><button class="aid role" id="behost">جهاز المقدم</button><button class="aid role" id="bephone">جوال متسابق</button></div></section>`, 'start');
-  $('#behost').onclick = host; $('#bephone').onclick = phone;
+  seePhones(); $('#behost').onclick = host; $('#bephone').onclick = phone;
   $('#go').onsubmit = e => {
     e.preventDefault();
     [0, 1].forEach(t => names[t] = $('#n' + t).value.trim() || ['أهل السمر', 'أهل الغضا'][t]);

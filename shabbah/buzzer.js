@@ -2,7 +2,7 @@
 const Buzzer = (() => {
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   const ui = document.getElementById('ui'), key = Math.random().toString(36).slice(2);
-  let on = false, me = null, st = null, at = 0, sent = '', sig = '', leave = null;
+  let on = false, me = null, st = null, at = 0, sent = '', sig = '', since = 0, leave = null;
   const load = () => { try { return JSON.parse(localStorage.getItem('shabbah.me')); } catch { return null; } };
   const save = () => { try { localStorage.setItem('shabbah.me', JSON.stringify(me)); } catch { /* بدون تخزين */ } };
 
@@ -27,7 +27,9 @@ const Buzzer = (() => {
       return;
     }
     const w = st?.win, mineWin = w?.by === key, live = st?.open && st.k !== sent;
-    const [cls, big, small] = !st ? ['off', 'ننتظر البداية…', 'الزر يجهز أول ما تبدأ اللعبة على الشاشة الكبيرة. لازم تكون داخل بحسابك في Claude.']
+    const [cls, big, small] = !st ? (Link.up ? ['off', 'أنت معنا!', 'تأكد إن اسمك طلع على الشاشة الكبيرة، وانتظر البداية.']
+      : Date.now() - since < 12000 ? ['off', 'نربط جوالك…', '']
+      : ['off', 'جوالك ما ارتبط', 'سجّل دخولك في Claude، واطلب من صاحب اللعبة يدعوك بإيميلك من زر المشاركة. الرابط العام يفتح اللعبة بس ما يربط الجوالات.'])
       : q ? ['off', 'شوفوا الشاشة', 'أرقامكم بتطلع على الشريط']
       : mineWin ? ['win', 'أنت الأول!', 'جاوب بسرعة'] : w ? ['off', w.t === me.t ? 'الدور على فريقكم' : 'الدور عليهم', w.name ? `${w.name} ضغط أول` : '']
       : live ? ['live', 'اضغط!', 'أول من يضغط يجاوب'] : st.open ? ['off', 'وصلت ضغطتك…', ''] : ['off', 'استعد', 'الزر يشتغل مع السؤال في «سباق الزر»'];
@@ -35,7 +37,7 @@ const Buzzer = (() => {
     ui.innerHTML = `<div class="ph"><span class="tag t${me.t}">${esc(names[me.t])}</span><b>${esc(me.name)}</b><button class="aid" data-change>غيّر</button></div>
       <button class="dome t${me.t} ${cls}" ${cls === 'live' ? '' : 'aria-disabled="true"'}><strong>${esc(big)}</strong><small>${esc(small)}</small></button>`;
   }
-  const hi = () => { if (on && me) Link.send('hi', { t: me.t }); };
+  const hi = () => { if (on && me) Link.send('hi', { t: me.t, name: me.name, by: key }); if (on && me && !st) draw(); };
   setInterval(hi, 4000);
   function press() {
     if (!on || !me || !st?.open || st.k === sent) return;
@@ -46,7 +48,7 @@ const Buzzer = (() => {
   ui.addEventListener('click', e => {
     if (!on) return;
     const b = e.target.closest('button'); if (!b) return;
-    if (b.matches('.pick')) { me = { name: ui.querySelector('#who').value.trim() || 'متسابق', t: +b.dataset.t }; save(); Sound.start(); draw(); hi(); }
+    if (b.matches('.pick')) { me = { name: ui.querySelector('#who').value.trim() || 'متسابق', t: +b.dataset.t }; save(); since = Date.now(); Sound.start(); draw(); hi(); }
     else if ('change' in b.dataset) { me = null; draw(); }
     else if ('hint' in b.dataset) { b.disabled = true; Link.send('press', { k: st.ask.k, t: me.t, hint: 1, by: key }); }
     else if ('back' in b.dataset) { on = false; leave(); }

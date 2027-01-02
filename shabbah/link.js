@@ -22,6 +22,8 @@ const Link = (() => {
   }).catch(() => {});
   return {
     on(topic, f) { subs[topic].push(f); },
+    // مرتبط بغرفة الصفحة؟ اللي يدخل برابط عام ما تربطه المنصة
+    get up() { return !!room && (room.connected?.() ?? true); },
     send(topic, data) {
       const m = { ...data, id: Math.random().toString(36).slice(2) };
       bc?.postMessage({ topic, m });

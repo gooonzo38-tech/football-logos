@@ -175,3 +175,4 @@ body[data-view=host]{background:var(--deep)}body[data-view=host] :is(#world,#sha
 body.ph0 .nf.t0 .own,body.ph1 .nf.t1 .own{display:none}
 .join #pnum{font-size:40px;min-height:80px;text-align:center;font-family:var(--disp)}
 @media(max-width:620px){.own{grid-template-columns:minmax(0,1fr)}}
+.in{display:block;font:600 13px/1.4 var(--text);overflow-wrap:anywhere}.in:empty{display:none}
