@@ -39,7 +39,7 @@ const turnOf = () => !S || S.over ? null : $('header .tag.t0', ui) ? 0 : $('head
 function seen() {
   if (!S || !/^play/.test(document.body.dataset.view)) return null;
   const c = $('.card .cat', ui), q = $('.card .q', ui);
-  return { c: clip(c?.dataset.c || c?.textContent || $('.card h2', ui)?.textContent, 60), q: clip(q?.textContent, 200) };
+  return { c: clip(c?.dataset.c || c?.textContent || $('.card h2', ui)?.textContent, 60), q: clip(q?.textContent, 200), o: $$('.card .opt', ui).map(b => [clip($('span', b).textContent, 80), b.disabled ? 1 : 0]) };
 }
 function showTurn() {
   const t = /^(play|hub)/.test(document.body.dataset.view) ? turnOf() : null;
